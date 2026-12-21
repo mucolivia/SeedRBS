@@ -1,13 +1,17 @@
 # Harness 助手：API Key 怎么接、写哪里
 
-右侧的 **Harness 助手**（页头 `Harness` 按钮）有两条路由：
+右侧的 **Harness 助手**（页头 `Harness` 按钮）只有一条路由：**官方 API Key**。
 
 | 路由 | `provider` 值 | 需要 Key | 说明 |
 | --- | --- | --- | --- |
-| 桌面账号（默认） | `deepseek-account` | ❌ 不需要 | 用本机 DeepSeek Harness 桌面端已登录的账号 |
-| 官方 API Key | `deepseek-official` | ✅ 需要 | 按 token 计费，Key 由你自己提供 |
+| 官方 API Key（唯一） | `deepseek-official` | ✅ 需要 | 按 token 计费，Key 由你自己提供 |
 
-绝大多数情况下**不需要配 Key**，默认的桌面账号路由就能用。只有在没装桌面端、或者想用自己的额度时，才走官方路由。
+> **为什么没有免 Key 的「桌面账号」路由了**：`deepseek-account` 是用装它那个人自己的账号额度跑的。
+> 对外分发时留着它，等于把分发者的额度开放给任何能打开同一个 Harness 桌面端的人，所以 2026-12-03 起只留官方路由。
+> 旧 `config.json` 里写着 `deepseek-account` 也会被归一到官方路由，仍然需要 Key。
+>
+> 除了 Key，这一功能还要求本机装好 **DeepSeek Harness 桌面端**（不随本仓库分发）。
+> 缺任一样时，右侧助手不可用，但平台其余部分（标注、建数据集、训练、预测、测量、GWAS）照常工作。
 
 ---
 
@@ -34,8 +38,8 @@ npm run dev
 
 ```json
 {
-  "dataRoot": "../new09080952",
-  "python": "D:/anaconda/envs/yolo/python.exe",
+  "dataRoot": "workspace",
+  "python": "C:/path/to/python.exe",
 
   "harness": {
     "provider": "deepseek-official",
@@ -48,7 +52,7 @@ npm run dev
 
 - `config.json` **不会**被 git 跟踪，适合放密钥。
 - 改完要重启服务（`npm run dev` 或 `启动.cmd`）。
-- `provider` 保持 `deepseek-account` 时 `apiKey` 留空即可。
+- `provider` 写 `deepseek-official`（写别的值也会被归一到官方路由）。`apiKey` 不填就解析 `DEEPSEEK_API_KEY`，两者都没有时面板会给出黄色提示。
 
 ### ③ 面板齿轮里临时填（优先级最低，只存当前浏览器）
 
@@ -126,7 +130,7 @@ Invoke-WebRequest http://127.0.0.1:5178/api/environment -UseBasicParsing | Selec
 | 现象 | 原因 | 处理 |
 | --- | --- | --- |
 | 徽标「连接中断，正在重试」很久不恢复 | 服务进程被重启 / 端口变了 | 点「重连」；还不行就确认 `http://127.0.0.1:5178/api/harness/health` 能打开 |
-| 回复里出现 `运行失败：Authentication Fails, Your api key: ****xxxx is invalid` | Key 错、过期、或余额为 0 | 换 Key；或把 `provider` 改回 `deepseek-account` |
+| 回复里出现 `运行失败：Authentication Fails, Your api key: ****xxxx is invalid` | Key 错、过期、或余额为 0 | 换一个有效的 Key（三条填法见上） |
 | 回复里出现 `运行失败：… quota …` / `429` | 官方额度用尽 | 同上 |
 | `defaultConfig.hasApiKey: false` 但你填过 | Key 只写进了浏览器，后端没收到 | 重启服务并在面板里重新「应用设置」，或改用 `config.json` |
 | 面板里连目录都列不出来 | 权限模式被收紧成 `workspace-write`（该沙箱下 pwsh 起不来） | 删掉 `SEEDS_HARNESS_PERMISSION_MODE`，默认是 `danger-full-access`（接口仍只对本机开放） |

@@ -16,6 +16,11 @@ const PATTERNS = [
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'release', 'backup', '.git', '__pycache__', '.oil-ui', 'output', 'runs', 'backups'])
 const EXT = new Set(['.js', '.mjs', '.cjs', '.vue', '.py', '.ps1', '.cmd', '.bat', '.json', '.yml', '.yaml', '.md', '.txt', '.sh'])
 
+// 文档里允许出现示例盘符路径（`C:\path\to\envs\yolo`、`D:\` 根目录），代码里不允许 ——
+// 代码里出现任何写死的盘符都是移植隐患，文档里的则是「换成你自己的路径」的占位。
+const isDoc = (file) => /\.(md|txt)$/i.test(file)
+const DOC_EXEMPT = new Set(['其它盘符绝对路径'])
+
 // 只扫「打包会带出去」的根：package.ps1 白名单 + 根目录文件
 const PACKED_ROOTS = ['src', 'tools', 'seed_tools', 'harness', 'public', 'workspace', 'bin']
 
@@ -53,6 +58,10 @@ for (const file of targets) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
     for (const { name, re } of PATTERNS) {
+      // 文档里的示例路径（`C:\path\to\envs\yolo`、`D:\` 根目录、`--source=D:\别的\数据根`）是占位，
+      // 收件人本来就要把它们换成自己的路径，不是开发机痕迹。
+      // 但对文档仍然禁掉「具体到这台机器」的那几类（deeplearning / anaconda / Users\Administrator ...）。
+      if (isDoc(file) && DOC_EXEMPT.has(name)) continue
       if (!re.test(line)) continue
       total += 1
       const rel = relative(root, file).split('\\').join('/')
@@ -98,7 +107,9 @@ const pick = (predicate) => sorted
 const runtimeHits = pick(isRuntimeCode)
 const trainingHits = pick(isTrainingCode)
 const toolHits = pick(isDevTool)
-const otherHits = pick((file) => !isRuntimeCode(file) && !isTrainingCode(file) && !isDevTool(file) && /\.(js|mjs|cjs|vue|py|ps1|cmd|sh)$/i.test(file))
+// 文档（.md / .txt）也要扫：示例配置、命令行里写死开发机路径，收件人照着敲一样会失败。
+// 以前这里只列了代码后缀，于是 HARNESS_SETUP.md 里的 `D:/anaconda/...` 一路漏到了发布包。
+const otherHits = pick((file) => !isRuntimeCode(file) && !isTrainingCode(file) && !isDevTool(file) && /\.(js|mjs|cjs|vue|py|ps1|cmd|sh|md|txt)$/i.test(file))
 
 function report(title, list, fatal) {
   const mark = list.length === 0 ? '✅' : (fatal ? '❌' : 'ℹ')

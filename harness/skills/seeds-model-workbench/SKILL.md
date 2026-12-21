@@ -276,7 +276,7 @@ SeedStudio 只输出图级类别，所以分段指标是「不适用」，**不�
 **以被调用的训练代码和实际运行配置为准。** 不要静默改历史协议，也不要把前端锁定的 1280 当成「实验确实按 1280 跑过」。
 
 **训练回执里的绝对路径是旧机器的**：`.opencode/**/training_summary.json` 的
-`best_final_checkpoint` / `native_best` 写的是旧机器的绝对路径（形如 `…\new09080952\…`），
+`best_final_checkpoint` / `native_best` 写的是旧机器的绝对路径（形如 `…\<旧数据根>\…`），
 在本包里不存在。要定位权重请看**同一阶段目录下的 `checkpoints/window_e*.pt`**，
 不要按回执里的路径去找。
 

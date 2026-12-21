@@ -50,6 +50,7 @@ ignored; the front end is built locally (`npm run build`) and the GWAS binaries 
 | Python | 3.10 – 3.12 with `torch` and `ultralytics` (see `requirements.txt`, or `environment-standalone.yml`) |
 | GPU | NVIDIA GPU with 8 GB VRAM or more is recommended; the interface opens without one, but training, prediction, measurement and GWAS need it |
 | GWAS binaries | PLINK 1.9 (`plink.exe`) and GEMMA (`gemma.exe`). **Not bundled**: place them in `bin/` or set `GWAS_PLINK` / `GWAS_GEMMA` |
+| HARNESS assistant | **optional** — needs the DeepSeek Harness desktop app and your own DeepSeek API key; see [HARNESS assistant](#harness-assistant--when-it-works). Everything else works without it |
 
 ## Getting started
 
@@ -120,13 +121,26 @@ Environment variables override the configuration file (all are optional):
 | `SEEDSHELF_ORIGIN`, `SEEDSHELF_TIMEOUT_MS` | SeedShelf origin and timeout |
 | `SEED_TOOLS_PYTHON`, `SEED_TOOLS_REGISTRY`, `SEED_TOOLS_OUTPUT` | tool service interpreter, registry and output directory |
 
-## HARNESS assistant
+## HARNESS assistant — when it works
 
-HARNESS is the assistant panel on the right of the interface. It requires the DeepSeek Harness desktop application and
-**your own** DeepSeek API key (`harness.apiKey`, or the `DEEPSEEK_API_KEY` environment variable, which takes
-precedence). No key is shipped with this repository. The five skills under `harness/skills/` encode each workspace's
-input requirements, execution order and error-handling rules; they are written in Chinese, as is the assistant's
-user-facing text.
+HARNESS is the assistant panel on the right of the interface. **This repository ships the client side only** — the
+panel, the bridge and the five workspace skills. The runtime is not redistributed here, so the panel works only when
+**both** of the following are present on the machine running the application:
+
+| Requirement | Why | Where to get it |
+| --- | --- | --- |
+| the **DeepSeek Harness desktop application** installed (an Electron app, ~1 GB) | the application spawns it as its local agent runtime | not bundled here; install it yourself and, if it is not in a default location, point `harness.home` (or `SEEDS_HARNESS_HOME`) at its install root — the bridge looks for `resources/app.asar` inside it |
+| **your own DeepSeek API key** | the only supported route is the official API key route (`provider: deepseek-official`); there is no free/logged-in-account route | `harness.apiKey` in `config.json`, or the `DEEPSEEK_API_KEY` environment variable (takes precedence), or the panel's own settings |
+
+With **either** of the two missing the panel reports it explicitly — `未找到 DeepSeek Harness 安装目录…` when the desktop
+app is absent, a yellow hint when the API key is absent — and **nothing else is affected**: annotation, dataset
+construction, dataset and model management, training, prediction, phenotyping and GWAS all work without HARNESS.
+
+Config, wording and troubleshooting of the panel are documented in `HARNESS_SETUP.md` (Chinese). The five skills under
+`harness/skills/` encode each workspace's input requirements, execution order and error-handling rules; they are written
+in Chinese, as is the assistant's user-facing text.
+
+The assistant is optional: nothing in the application depends on it. Set nothing and simply ignore the panel.
 
 ## Reproducibility notes
 

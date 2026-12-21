@@ -2,8 +2,8 @@
 
 和 SeedShelf 双向打通：**推**本地标注好的「图片 + YOLO polygon 标注」上去，**拉**那边已审核通过的标本（打包 ZIP）。
 
-- 上游仓库：`D:\deeplearning\shelf\SeedShelf-main`
-- 上游接口文档：[`docs/api/index.md`](D:/deeplearning/shelf/SeedShelf-main/docs/api/index.md)
+- 上游仓库：SeedShelf（上游源码不在本仓库内）
+- 上游接口文档：上游仓库内的 `docs/api/index.md`
 - 对接版本：**2026-11-18**
 - 生产地址：<https://seedrbs.smarttwig.cn>（接口前缀 `/api/v1`）
 - 入口：**标定 → 种子标本架**（导航栏「标定」下拉菜单第 4 项）

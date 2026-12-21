@@ -1,6 +1,6 @@
 # 种子视觉实验室
 
-> **本文件是中文原始 README，内容保留原样。** 仓库入口请看 [README.md](README.md)（英文）。
+> **本文件是中文原始 README，正文保留原样，仅把开发机的绝对路径换成了可移植写法。** 仓库入口请看 [README.md](README.md)（英文）。
 > 下列内部文档未随本仓库发布，文中相应的链接会失效：
 > `PROJECT_STATUS.md`、`FRONTEND.md`、`OPEN_ISSUES.md`、`模型库_样本库_数据集库_20261119.md`。
 
@@ -86,14 +86,14 @@ config.json           ← 你自己的，已 gitignore
 
 ```json
 {
-  "dataRoot": "../new09080952",
+  "dataRoot": "workspace",
   "python": ""
 }
 ```
 
 `python` 留空 = 自动探测（依次试本机 conda 的 `envs/yolo`、conda 基础环境、PATH 上的 python）。
 
-取值优先级：**环境变量 > config.json > 同目录 `workspace/`（自包含包） > 内置默认 `../new09080952`**。
+取值优先级：**环境变量 > config.json > 同目录 `workspace/`（自包含包） > 内置默认（仓库同级的旧数据根）**。
 相对路径相对 `config.json` 所在目录解析（不相对 cwd），所以整个目录挪位置不会失效。
 环境变量 `SEEDS_WORKSPACE_ROOT` / `YOLO_TRAIN_PYTHON` / `YOLO_PREDICT_PYTHON` /
 `YOLO_TEST_PYTHON` / `GL_MEASURE_PYTHON` / `GWAS_PYTHON` 依然可用且优先级最高 ——
@@ -174,7 +174,7 @@ npm run package -- -WithModules   :: 连 node_modules 一起（约 110 MB，可�
 
 ## SeedShelf 种子标本架（标定 → 种子标本架）
 
-和 SeedShelf 双向打通：把标好的「图片 + YOLO polygon 标注」**推**上去，也把那边已审核的标本**拉**下来（打包 ZIP）。上游仓库 `D:\deeplearning\shelf\SeedShelf-main`，生产地址 `https://seedrbs.smarttwig.cn`。
+和 SeedShelf 双向打通：把标好的「图片 + YOLO polygon 标注」**推**上去，也把那边已审核的标本**拉**下来（打包 ZIP）。上游服务 SeedShelf（上游源码不在本仓库内），生产地址 `https://seedrbs.smarttwig.cn`。
 
 - 入口在**标定下拉菜单第 4 项**，没有新增顶级导航 —— 页头英文宽度已经很紧，再加一项会把 1101–1289 区间的排版挤坏。
 - 面板只有**两个页签**：「上传标注」与「下载」。上游的管理端（登录 / 统计 / 浏览 / 审核）本项目不用，所以页面上**没有登录**，`config.json` 也不需要账号。
@@ -207,7 +207,7 @@ npm run package -- -WithModules   :: 连 node_modules 一起（约 110 MB，可�
 
 需要新标注时，在工作区单独准备原始图片目录，在同一处填写相对路径，点击“标注”打开本机 LabelMe，绘制 polygon 后在 LabelMe 内保存。目录可直接放图片和同名 JSON，或使用 `raw_samples/images/` 放图片、`raw_samples/labels/` 放 JSON；后一种布局由 LabelMe 的 `--output` 自动保存到 labels。关闭 LabelMe 后点击“创建并查看”，建集会检查每张图片是否有同名标注，并使用已有转换工具生成 YOLO 标签；不完整时会报错，不会创建半成品。不可直接标注默认集、历史母集、生成集、冻结测试集和已划分目录。标注启动只供本机同源页面调用，需在有图形桌面的电脑上运行服务。
 
-当前 Windows yolo 环境使用 `D:/anaconda/envs/yolo/python.exe`，已安装兼容 Python 3.11 的 `labelme<7`。在其他机器上可先用目标解释器运行 `-m pip install "labelme<7"`，再设置 `LABELME_PYTHON` 为该解释器的绝对路径后启动 Vite；Python 3.12+ 可使用当前版 LabelMe。
+本次验证用的 Windows yolo 环境已安装兼容 Python 3.11 的 `labelme<7`。在其他机器上可先用目标解释器运行 `-m pip install "labelme<7"`，再设置 `LABELME_PYTHON` 为该解释器的绝对路径后启动 Vite；Python 3.12+ 可使用当前版 LabelMe。
 
 模型库在服务启动时扫描工作区内的实际 `.pt` 文件，通过 `/api/checkpoints` 提供清单。只登记计划与实际轮数均大于 1 的合格运行：`results.csv` 末轮达到 `args.yaml` 计划轮数，或日志明确记录 EarlyStopping 且完成轮数、patience 与当前运行一致。未完成、无法确认及 1 epoch 运行不进入清单，命名为 `epoch0.pt`/`epoch1.pt` 的文件也排除。此规则按整次运行判断，不表示 `best.pt` 本身来自最后一轮；合格运行的 best、last 和中间权重仍分别保留，不按内容去重。筛选仅影响模型登记，不删除任何磁盘权重。排除 `.git`、`node_modules`、`dist`、`__pycache__`，不跟随符号链接。早停日志只读取小于 20 MB 的 log/err/out/txt，无法建立对应关系的运行保守排除。新增文件后需重启服务以重新扫描。“文件存在”不表示已通过 PyTorch/YOLO 加载验证。
 
@@ -215,10 +215,10 @@ npm run package -- -WithModules   :: 连 node_modules 一起（约 110 MB，可�
 
 数据页可在默认集和新集间切换浏览。训练和预测共用上述文件清单，训练起点固定为当前所选文件，不回退到其他权重。默认提供 SSIA 单阶段适配；普通 YOLO 续训通过本机 `/api/training` 和 `frontend/yolo_train.py`，只接受服务端登记的模型 ID。训练数据可选固定 NC4 作物 YAML，或已登记新类别数据集的递增 NC YAML；两者都只读取 train/val，test 不参与训练。新增类数据集仅含该类样本，普通 YOLO 续训没有旧类回放或蒸馏，不能保证旧类性能；D7A/PIR 入口仍只支持原四类。每次创建独立 `training_runs/train-.../config.json`、`train.log` 和 YOLO 权重目录。
 
-普通 YOLO 续训参数为 `epochs`、`imgsz`、`batch`、`lr0`、`freeze`，服务端拒绝向该模式提交 D7A/PIR 的 lambda、alpha 或回放参数，因为普通 `.train()` 不会消费它们。路径具有 GL 标记时，训练页另提供 D7A/PIR 分阶段入口，起点仍为当前文件；路径标记不证明模型类别，使用前须自行确认。手动 lambda 通过 `D7A_LAMBDAS` 进入旧类蒸馏损失，手动 alpha 通过 `PIR_ALPHA_BY_HISTORY` 进入历史域回放生成。显式 alpha 优先于 PIR 的默认整图比例；自动模式目前仅为固定回退值 lambda=0（关闭蒸馏）、alpha=1（全整图），不是已验收的 CARC 控制器。默认解释器为 `D:/anaconda/envs/yolo/python.exe`，可使用 `YOLO_TRAIN_PYTHON` 指向其他已有 Ultralytics 的解释器。
+普通 YOLO 续训参数为 `epochs`、`imgsz`、`batch`、`lr0`、`freeze`，服务端拒绝向该模式提交 D7A/PIR 的 lambda、alpha 或回放参数，因为普通 `.train()` 不会消费它们。路径具有 GL 标记时，训练页另提供 D7A/PIR 分阶段入口，起点仍为当前文件；路径标记不证明模型类别，使用前须自行确认。手动 lambda 通过 `D7A_LAMBDAS` 进入旧类蒸馏损失，手动 alpha 通过 `PIR_ALPHA_BY_HISTORY` 进入历史域回放生成。显式 alpha 优先于 PIR 的默认整图比例；自动模式目前仅为固定回退值 lambda=0（关闭蒸馏）、alpha=1（全整图），不是已验收的 CARC 控制器。默认解释器由 `config.json` 的 `python`（留空则自动探测）决定，可使用 `YOLO_TRAIN_PYTHON` 指向其他已有 Ultralytics 的解释器。
 
 `测量`、`测试` 和 `GWAS` 原先绑定固定 GL 母模型，当前扫描清单未建立该绑定，因此暂不开放这些页面，避免选中文件与实际运行权重不一致。原本地接口仍保留，需通过 `npm run dev` 或 `npm run preview` 使用。
 
-GL 母模型专有的“测量”页可输入工作区内图片目录的相对路径（图片直接位于该目录，支持 JPG/JPEG/PNG），点击“开始测量”后由工作区内 `new20261001/lambda/gl1280_appearance_audit.py` 使用相邻目录的固定 GL-1280 权重进行实例分割及表型提取。状态、检出数和逐实例 CSV 可在页面查看或下载；每次运行输出到 `../gl_measurements/gl-<时间戳>-<序号>/`，不修改输入和历史数据。无检出时 CSV 保留表头。需要 Conda yolo 环境中的 `ultralytics`、`opencv-python`、`numpy`；默认解释器为 `D:/anaconda/envs/yolo/python.exe`，也可用 `GL_MEASURE_PYTHON` 指定其他绝对路径。成熟度只是未校准的外观代理、皱褶指数只是边界复杂度代理，尺寸为像素而非物理尺度。接口限本机同源访问；测量期间请保持本地服务运行。
+GL 母模型专有的“测量”页可输入工作区内图片目录的相对路径（图片直接位于该目录，支持 JPG/JPEG/PNG），点击“开始测量”后由工作区内 `new20261001/lambda/gl1280_appearance_audit.py` 使用相邻目录的固定 GL-1280 权重进行实例分割及表型提取。状态、检出数和逐实例 CSV 可在页面查看或下载；每次运行输出到 `../gl_measurements/gl-<时间戳>-<序号>/`，不修改输入和历史数据。无检出时 CSV 保留表头。需要 Conda yolo 环境中的 `ultralytics`、`opencv-python`、`numpy`；默认解释器由 `config.json` 的 `python`（留空则自动探测）决定，也可用 `GL_MEASURE_PYTHON` 指定其他绝对路径。成熟度只是未校准的外观代理、皱褶指数只是边界复杂度代理，尺寸为像素而非物理尺度。接口限本机同源访问；测量期间请保持本地服务运行。
 
-独立的“GWAS”页可对已有的 160 样本数据选择 7 个形态/外观性状或 5 个纹理性状，逐个运行 GEMMA `-lmm 4`。本机需具备 `D:/deeplearning/New project/seed_size_gwas_native/` 下的 `gemma_runtime_test/gemma.exe`、`seed160.bed/.bim/.fam`、`gemma_work/output/seed160_kinship.cXX.txt` 和 `new_algorithm/` 内的两张表型 TSV。启动前验证 FAM 与表型的样本 ID、顺序、性状列和有效数值；每次仅新建 `../gwas_runs/gwas-<时间戳>-<序号>/`，生成 `phenotype.txt` 及 `output/<性状>.assoc.txt`，不会重写旧 GWAS 输出。页面仅显示运行状态与文件路径，显著性、群体结构及 QQ 图需独立审核；当前 GL 实例测量的 CSV 不能直接作为 GWAS 表型，须先按样本聚合并与基因型对齐。接口仅允许本机同源页面访问；服务重启后任务状态不持久化，运行时请保持服务运行。
+独立的“GWAS”页可对已有的 160 样本数据选择 7 个形态/外观性状或 5 个纹理性状，逐个运行 GEMMA `-lmm 4`。本机需具备 GEMMA 可执行文件（`bin/gemma.exe` 或 `GWAS_GEMMA` 指定的路径）、`seed160.bed/.bim/.fam`、`gemma_work/output/seed160_kinship.cXX.txt` 和 `new_algorithm/` 内的两张表型 TSV。启动前验证 FAM 与表型的样本 ID、顺序、性状列和有效数值；每次仅新建 `../gwas_runs/gwas-<时间戳>-<序号>/`，生成 `phenotype.txt` 及 `output/<性状>.assoc.txt`，不会重写旧 GWAS 输出。页面仅显示运行状态与文件路径，显著性、群体结构及 QQ 图需独立审核；当前 GL 实例测量的 CSV 不能直接作为 GWAS 表型，须先按样本聚合并与基因型对齐。接口仅允许本机同源页面访问；服务重启后任务状态不持久化，运行时请保持服务运行。

@@ -91,7 +91,7 @@ Python 解释器**自动探测**（依次试 conda 的 `envs/yolo`、conda 基�
 | DeepSeek Harness 桌面端 | `%LOCALAPPDATA%\\Programs\\DeepSeek Harness` | 右侧助手面板打不开对话。整个应用其余部分不受影响 |
 | 网络 | `api.deepseek.com`、`https://seedrbs.smarttwig.cn` | 助手不可用；种子标本架上传/审核不可用。其余全部离线可用 |
 
-**Python 为什么不拷进包**：conda 环境里到处是绝对路径（`D:/anaconda/envs/yolo/...`），
+**Python 为什么不拷进包**：conda 环境里到处是绝对路径（`<conda env>/...`），
 torch 的 DLL 也绑死目录，整包拷到别的机器基本必然失败。正确做法是用
 `environment-standalone.yml` 在那台机器上重建，再把 `config.json` 的 `python` 指过去。
 
