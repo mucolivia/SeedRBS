@@ -49,7 +49,7 @@ import numpy as np
 sys.path.insert(0, str(PROJECT))
 from seed_tools.algorithms.seedsam import conservative_mask  # noqa: E402
 
-SAM_WEIGHT = WORKSPACE / "F系列_边界精修" / "权重" / "mobile_sam.pt"
+SAM_WEIGHT = WORKSPACE / "data" / "model" / "library" / "seed-rbs-19class-a4" / "extras" / "mobile_sam.pt"
 
 # ── MD §6 常量 ────────────────────────────────────────────────────────
 BASE_IMGSZ = 640
@@ -292,6 +292,7 @@ def main() -> None:
     parser.add_argument("--dataset", type=Path, required=True, help="含 <作物>/images|labels/<split> 的数据集目录")
     parser.add_argument("--split", default="val")
     parser.add_argument("--mode", choices=["native", "f3d", "both"], default="both")
+    parser.add_argument("--sam-weight", type=Path, default=SAM_WEIGHT, help="MobileSAM 权重；默认使用公开模型库的 extras/mobile_sam.pt")
     parser.add_argument("--limit", type=int, default=0, help="只跑前 N 张（调试用）")
     parser.add_argument("--out", type=Path, default=None)
     args = parser.parse_args()
@@ -306,9 +307,9 @@ def main() -> None:
 
     sam_model = None
     if args.mode in ("f3d", "both"):
-        if not SAM_WEIGHT.is_file():
-            raise SystemExit(f"缺少 MobileSAM 权重：{SAM_WEIGHT}")
-        sam_model = SAM(str(SAM_WEIGHT))
+        if not args.sam_weight.is_file():
+            raise SystemExit(f"缺少 MobileSAM 权重：{args.sam_weight}")
+        sam_model = SAM(str(args.sam_weight))
         print(f"MobileSAM 已加载（{SAM_IMGSZ}）")
 
     pairs = list_split(args.dataset, args.split)

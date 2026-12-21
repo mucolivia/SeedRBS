@@ -2,7 +2,8 @@
   "schema": "phenotype_sample_v1",
   "kind": "outline",
   "modelId": "paper:A4:s18",
-  "model": "A4_F3D_MCLv3.1",
+  "model": "Historical A4 s18 checkpoint (native YOLO)",
+  "maskOutput": "native_yolo",
   "checkpoint": "workspace/.opencode/abl19-e30-order15-20261107/runs/A4_FULL/s18/checkpoints/window_e030.pt",
   "sourceImage": "workspace/data/labeled_dataset/GL/0000_mother_train_GL_26.jpg",
   "imgsz": 640,
@@ -235,5 +236,5 @@
     }
   ],
   "image": "A4-s18-0000_mother_train_GL_26.jpg",
-  "note": "比例尺由 scale_bar.py 自动检出；mm 值 = px / px_per_mm。"
+  "note": "历史示例图的模型标题沿用旧标签；实际使用所列历史检查点的原生 YOLO 掩膜，未经 SeedSAM 精修。比例尺由 scale_bar.py 自动检出；mm 值 = px / px_per_mm。"
 }

@@ -58,9 +58,9 @@ const currentImage = computed(() => gallery.value.images[index.value])
 //   · **只有登记在下面的模型才显示**，其余模型照旧是空占位；
 //   · 示例图只在「还没有本次预测结果」时出现，不覆盖真实结果。
 const PHENOTYPE_SAMPLES = {
-  // A4 = 选图 + Balance/IRPD + SeedSAM + MCL v3.1，论文主结果那一条
+  // 旧模型页面上的历史示例；描边图是原生 YOLO 掩膜，不是论文 A4 指标的精修输出。
   'paper:A4:s18': {
-    label: 'A4 · MCL v3.1 · s18 · GL',
+    label: 'Archived GL phenotyping examples',
     // 分级叠加图：x 轴是 mm（三个尺寸指标共享一条毫米轴，未归一化）
     grade: {
       src: '/samples/phenotype/A4-s18-grade-mm.jpg',

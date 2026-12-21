@@ -1,5 +1,7 @@
 # Seeds_app 自包含包
 
+> 本文件描述历史 Windows 安装包。公开 GitHub 源码不附该安装包的 `bin/`、数据副本或全部历史模型，见 [README.md](README.md)。
+
 `release/seed-vision-lab-1.0.0-20261210-frontend-update.zip` 由打包脚本从 `workspace/` 与应用代码生成。解压后应用数据不依赖开发机数据根；运行仍需 Python 环境、相应依赖和已配置的 Harness 桌面端或 API Key。
 
 ## 目录结构

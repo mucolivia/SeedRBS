@@ -188,7 +188,7 @@ def build_outline(model_path: Path, image_path: Path, out_dir: Path, args) -> di
 
     records = draw_instances(image, result, px_per_mm)
     draw_scale_bar(image, bar, px_per_mm)
-    label_box(image, "A4 (MCL v3.1) | s18 | GL | imgsz=640 | auto scale bar",
+    label_box(image, f"Native YOLO masks | GL | imgsz={args.imgsz} | auto scale bar",
               (14, 30), scale=0.6, bg=(28, 34, 38))
     if not records:
         raise SystemExit("这个模型在这张图上没检出实例，换一张")
@@ -200,7 +200,8 @@ def build_outline(model_path: Path, image_path: Path, out_dir: Path, args) -> di
         "schema": "phenotype_sample_v1",
         "kind": "outline",
         "modelId": "paper:A4:s18",
-        "model": "A4_F3D_MCLv3.1",
+        "model": "Native YOLO segmentation",
+        "maskOutput": "native_yolo",
         "checkpoint": str(model_path.relative_to(PROJECT)).replace("\\", "/"),
         "sourceImage": str(image_path.relative_to(PROJECT)).replace("\\", "/"),
         "imgsz": args.imgsz, "conf": args.conf, "iou": args.iou,

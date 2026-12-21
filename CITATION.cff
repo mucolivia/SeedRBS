@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite the article."
 type: software
-title: "Seed-RBS: Continual Seed Instance Segmentation with Few Annotations for High-Precision and High-Throughput Phenotyping"
+title: "Seed-RBS: Class-Incremental Instance Segmentation for High-Throughput Seed Phenotyping"
 abstract: >-
   Code and application platform for Seed-RBS, a class-incremental instance-segmentation framework for ordinary RGB
   images of seeds, and Seed Vision Lab, the accompanying annotation, dataset construction, model update, phenotyping

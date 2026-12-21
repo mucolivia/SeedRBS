@@ -1,6 +1,6 @@
 # 种子视觉实验室
 
-> **本文件是中文原始 README，正文保留原样，仅把开发机的绝对路径换成了可移植写法。** 仓库入口请看 [README.md](README.md)（英文）。
+> 本文件主要记录历史 Windows 安装包和开发过程。公开 GitHub 源码的安装方式以 [README.md](README.md) 为准。公开仓库包含 A4 主模型权重，但不附论文数据集、GWAS 二进制或完整训练档案。
 > 下列内部文档未随本仓库发布，文中相应的链接会失效：
 > `PROJECT_STATUS.md`、`FRONTEND.md`、`OPEN_ISSUES.md`、`模型库_样本库_数据集库_20261119.md`。
 
@@ -163,7 +163,7 @@ npm run package -- -WithModules   :: 连 node_modules 一起（约 110 MB，可�
 
 - 桥接层 `harnessBridge.js` 通过官方 SDK 协议（`dsh --profile sdk` 的 stdio NDJSON JSON-RPC）驱动本机安装的 DeepSeek Harness，并转成本机同源接口：`GET /api/harness/events`（SSE）、`POST /api/harness/prompt`、`POST /api/harness/stop`、`POST /api/harness/reset`、`GET|POST /api/harness/config`、`GET /api/harness/health`。这些接口只在 `npm run dev` / `npm run preview` 的中间件里存在，静态构建不含后端。
 - **对话管理**：标题栏列表图标打开对话列表，可新建、切换、删除；每个对话是一条独立 DSH 会话，消息记录、标题与上下文设置存在 `localStorage`（`seeds.harness.conversations`）。切换对话时界面恢复该对话的记录，服务端用 `session/resume` 接回模型上下文；删除对话会同时释放服务端会话。每个对话可单独设置是否附带界面上下文（页签/选中权重/数据根）以及一段“附加说明”，两者拼在消息后面发送。
-- **模型与推理强度**：面板底部两个下拉直接切换（模型默认 `deepseek-flash`、`deepseek-v4-pro`，也可在齿轮里手填其它 id；强度 `off`/`low`/`high`/`max`），切换会重启运行时并 resume；齿轮里另配认证方式（`deepseek-account` 免 Key / `deepseek-official` 用 API Key）与 API Key。模型与强度是浏览器级默认值，对所有对话生效。
+- **模型与推理强度**：面板底部可选择模型与推理强度，配置说明见 [HARNESS_SETUP.md](HARNESS_SETUP.md)。当前公开版只支持 `deepseek-official` 官方 API Key 路由，另需安装 DeepSeek Harness 桌面端。
 - 环境变量仍是默认值的来源：`SEEDS_HARNESS_PROVIDER`、`SEEDS_HARNESS_MODEL`、`SEEDS_HARNESS_EFFORT`，安装目录用 `SEEDS_HARNESS_HOME`、`SEEDS_HARNESS_EXE`、`SEEDS_HARNESS_CLI`。面板显式保存的设置会覆盖环境变量。
 - Key 的落盘策略：勾选“记住 Key”写 `localStorage`，不勾选只写 `sessionStorage`（关浏览器即失效）；“清除”会同时删掉两处。Key 只在本机浏览器与本机子进程之间传递，桥接层对外只返回 `hasApiKey` 布尔值，不回显明文。
 - **想把 Key 长期固定下来**，写在 `config.json` 的 `harness` 段（`provider` / `model` / `reasoningEffort` / `apiKey` / `home`），或用环境变量 `DEEPSEEK_API_KEY`（优先级最高）。三种填法、优先级、常见报错的处理见 **[HARNESS_SETUP.md](HARNESS_SETUP.md)**。
@@ -193,7 +193,7 @@ npm run package -- -WithModules   :: 连 node_modules 一起（约 110 MB，可�
 
 来源可为图片与同名 JSON/TXT 配对的原始目录，或默认集内明确的 train/val 图片目录；不会递归合并已有划分，不允许冻结 test 进入抽样。保留来源和种子便于审计，但默认 val 重抽后形成的新 val 不代表旧协议上的独立评测。新流程暂只负责创建与浏览，不替换训练页原有的旧生成集入口。
 
-以下旧的一次性建集说明仅描述保留的兼容接口，当前页面不再使用“标注与创建并查看”合并入口。
+以下旧的一次性建集说明只记录历史兼容接口。旧 NC4 清单中因缺图而剩下的 155 张不应当作当前论文四类留出测试面板的来源说明。当前页面不再使用“标注与创建并查看”合并入口。
 
 运行 `npm install`、`npm run dev` 后，在“数据”页直接读取项目内置的 `../data` 目录和 `data/dataset_manifest.json`。
 

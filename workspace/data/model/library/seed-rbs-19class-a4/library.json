@@ -49,7 +49,7 @@
   "seed": "202608281, 202608282, 202608283",
   "epoch": 30,
   "plannedEpochs": 30,
-  "imgsz": 1280,
+  "imgsz": 640,
   "importedFrom": "Seed-RBS A4 (MCL full system), 19-class main experiment, epoch-30 checkpoints, three training random seeds (202608281/202608282/202608283)",
   "sha256": "c163fd37137b9d0acd4b7f39ce51077c1ed3757ccf30c85112be2c993e988436",
   "weightsSha256": {
@@ -68,8 +68,8 @@
     "mobileSam": "data/model/library/seed-rbs-19class-a4/extras/mobile_sam.pt"
   },
   "archivedAt": "2026-12-22T00:00:00Z",
-  "note": "论文主表（图 7 / 表 1）用的是三个 seed 的 e30 均值；这里三份 e30 权重都在。选图结构 CNN 只有 seed 202608281 的一份（其余两个 seed 未保存该 CNN）；MobileSAM 是 SeedSAM 的固定后端。三者配合才构成论文所述的 A4 完整系统。",
-  "metricNote": "e30 checkpoints; paper reports three-seed means. seed 202608281 receipt: seen-class macro mask mAP50-95 raw 0.9116, deployed 0.9574.",
-  "thesis": "4.2 主表 A0–A4 消融 / 4.4 / 图7 / 表1",
+  "note": "三份 e30 权重的训练尺寸均为 640。选图结构 CNN 仅保存了 seed 202608281 的一份；MobileSAM 是 SeedSAM 精修的后端。网页普通预测输出原生 YOLO 掩膜，论文 A4 的掩膜指标使用 SeedSAM 精修。",
+  "metricNote": "The Seed-RBS row in Table 2 and Table S7 reports means across the three training seeds, not values for an individual checkpoint.",
+  "thesis": "Sections 4.1–4.3; Figs. 6 and 7; Tables 1 and 2; Tables S5–S7",
   "license": "AGPL-3.0-only"
 }

@@ -1,15 +1,17 @@
 # Seed-RBS · Seed Vision Lab
 
-Replication code and application platform for
+Application, algorithm modules, and trained checkpoints accompanying
 
-> **Continual Seed Instance Segmentation with Few Annotations for High-Precision and High-Throughput Phenotyping**
-> (submitted to *Artificial Intelligence in Agriculture*)
+> **Seed-RBS: Class-Incremental Instance Segmentation for High-Throughput Seed Phenotyping**
 
 **Seed-RBS** is a class-incremental instance-segmentation framework for ordinary RGB images of seeds. Built on
-YOLO11n-seg, it learns new seed classes from a handful of annotations without forgetting the old ones: replay images
-are selected in three similarity spaces, replay quotas and instance-region prototype distillation are balanced
-dynamically (Balance), masks are refined by fusing two probability sources (SeedSAM), and misclassified regions are
-coordinated at the boundary (MCL).
+YOLO11n-seg, it learns new seed classes from few annotations and reduces forgetting of old classes. Replay selection
+combines P4 foreground features with a CNN-based structural distance in Poincaré space. Balance adjusts class replay
+quotas and instance-region prototype distillation weights. SeedSAM refines masks using two sources of foreground
+evidence, and MCL prioritizes hard examples within the replay budget.
+
+The repository includes the final checkpoints and application source. The original incremental training chain and
+the paper's exact evaluation cannot be rerun from this checkout alone. See [Reproducibility notes](#reproducibility-notes).
 
 **Seed Vision Lab** is the accompanying web application that turns the method into a working pipeline:
 
@@ -49,11 +51,11 @@ ignored; the front end is built locally (`npm run build`) and the GWAS binaries 
 | --- | --- |
 | Node.js | `^20.19.0` or `>=22.12.0` (required by Vite 8) |
 | Python | 3.10 – 3.12 with `torch` and `ultralytics` (see `requirements.txt`, or `environment-standalone.yml`) |
-| GPU | NVIDIA GPU with 8 GB VRAM or more is recommended; the interface opens without one, but training, prediction, measurement and GWAS need it |
+| GPU | An NVIDIA GPU with at least 8 GB VRAM is recommended for training and accelerated prediction. Measurement from existing masks and the PLINK/GEMMA pipeline do not require a GPU |
 | GWAS binaries | PLINK 1.9 (`plink.exe`) and GEMMA (`gemma.exe`). **Not bundled**: place them in `bin/` or set `GWAS_PLINK` / `GWAS_GEMMA` |
 | Seed images and annotations | **not bundled** — browse and download them from SeedShelf (<https://seedrbs.smarttwig.cn/>); see [Data availability](#data-availability) |
 | COCO YOLO11n-seg starting weight | **not bundled** — only the strict A3 training entry needs it; supply it yourself (see [Data availability](#data-availability)) |
-| HARNESS assistant | **optional** — needs the DeepSeek Harness desktop app and your own DeepSeek API key; see [HARNESS assistant](#harness-assistant--when-it-works). Everything else works without it |
+| HARNESS assistant | Requires the DeepSeek Harness desktop app and a user-supplied DeepSeek API key. The GWAS page delegates runs through HARNESS; the underlying GWAS pipeline API can be used independently |
 
 ## Getting started
 
@@ -91,10 +93,10 @@ Every check carries `ok` and, when it fails, a `hint` that names the setting to 
 
 | Item | Where |
 | --- | --- |
-| Seed images and annotations (the 19-class main experiment) | **SeedShelf** — <https://seedrbs.smarttwig.cn/>: browse and download without an account |
+| Publicly shared seed images and annotations | **SeedShelf** — <https://seedrbs.smarttwig.cn/>. The public specimen library is not the frozen study dataset. See the paper's cited sources for the public datasets used for evaluation |
 | The exact train/validation splits and the 155-image held-out test panel used in the paper (`hb19_paper19_20261109`, `hb19_test4_155_20261202`), and the complete training archive | **available from the corresponding author on reasonable request** |
 | The paper's main model — Seed-RBS A4 (MCL full system), 19 classes, e30, three seeds, plus its selection CNN and MobileSAM backend | **this repository**: `workspace/data/model/library/seed-rbs-19class-a4/` |
-| Genotype data (VCF) and GWAS association outputs | **not redistributed** — the GWAS workspace accepts the user's own VCF files and phenotype tables |
+| Raw genotype files (VCF) and complete GWAS association outputs | Not included in this repository. The paper reports the cabbage results in Section 4.5, Fig. 9, and Tables S9a–S9e. The GWAS workspace accepts the user's own VCF and phenotype table |
 | COCO-pretrained YOLO11n-seg starting weight (only needed by the strict A3 training entry) | not bundled; supply `yolo11n-seg.pt` yourself (drop it in the data root or set `SEEDS_STRICT_A3_START`) |
 
 ## The bundled model
@@ -110,9 +112,15 @@ The repository ships `workspace/data/model/library/seed-rbs-19class-a4/`:
 | `extras/mobile_sam.pt` | 38.84 MB | MobileSAM, the fixed backend of SeedSAM |
 
 Seed-RBS was **developed from YOLO11n-seg** (Ultralytics); the three checkpoints above are the epoch-30 weights of
-the A4 arm of the 19-class main experiment, i.e. the configuration the paper reports (`A4 · MCL full system`). The
-paper reports **three-seed means** over these seeds. The selection CNN was only saved for seed 202608281; the other
+the A4 arm of the 19-class main experiment, trained at image size 640. The Seed-RBS row in Table 2 and Table S7
+reports **three-run means**. The four baseline rows each represent seed 202608281. The selection CNN was only
+saved for seed 202608281; the other
 two seeds are not paired with one.
+
+The application's standard **Predict** action exports native YOLO masks. The paper's A4 mask metrics use SeedSAM
+refinement; loading an A4 checkpoint alone does not enable it. `tools/evaluate_seedsam.py` provides an approximate
+comparison with the bundled MobileSAM weights, rather than the paper's frozen evaluator. It uses a different ROI
+inference procedure and evaluation implementation.
 
 What is *not* in the repository: the COCO-pretrained `yolo11n-seg.pt` starting weight. The strict A3 training entry
 locks its starting point to that weight by SHA-256, so without it that one entry stops with an explicit message; every
@@ -156,23 +164,21 @@ panel, the bridge and the five workspace skills. The runtime is not redistribute
 | the **DeepSeek Harness desktop application** installed (an Electron app, ~1 GB) | the application spawns it as its local agent runtime | not bundled here; install it yourself and, if it is not in a default location, point `harness.home` (or `SEEDS_HARNESS_HOME`) at its install root — the bridge looks for `resources/app.asar` inside it |
 | **your own DeepSeek API key** | the only supported route is the official API key route (`provider: deepseek-official`); there is no free/logged-in-account route | `harness.apiKey` in `config.json`, or the `DEEPSEEK_API_KEY` environment variable (takes precedence), or the panel's own settings |
 
-With **either** of the two missing the panel reports it explicitly — `未找到 DeepSeek Harness 安装目录…` when the desktop
-app is absent, a yellow hint when the API key is absent — and **nothing else is affected**: annotation, dataset
-construction, dataset and model management, training, prediction, phenotyping and GWAS all work without HARNESS.
+If either requirement is missing, the panel reports it. Annotation, dataset construction, model management,
+training, prediction and measurement do not depend on the assistant. The GWAS page delegates runs to HARNESS,
+while the underlying pipeline API does not require the assistant.
 
 Config, wording and troubleshooting of the panel are documented in `HARNESS_SETUP.md` (Chinese). The five skills under
 `harness/skills/` encode each workspace's input requirements, execution order and error-handling rules; they are written
 in Chinese, as is the assistant's user-facing text.
 
-The assistant is optional: nothing in the application depends on it. Set nothing and simply ignore the panel.
-
 ## Reproducibility notes
 
-- The seed images and annotations are in SeedShelf; the exact train/validation splits of the 19-class sequence
+- Publicly shared seed images and annotations are in SeedShelf; the exact train/validation splits of the 19-class sequence
   (`hb19_paper19_20261109`) and the 155-image held-out test panel (`hb19_test4_155_20261202`) are available from the
   corresponding author on reasonable request, as is the complete training archive (all arms, stages and seeds).
-- The original 19-class training YAMLs and the parent weights required to rerun the whole incremental chain end to end
-  are not bundled; the repository carries the trained epoch-30 weights of the final configuration (A4) instead.
+- The original 19-class training YAMLs, stage-parent checkpoints, historical trainer sources, and frozen evaluation
+  configuration are not bundled. Repeating the paper's training or scoring protocol requires the matching study archive.
 - The Python environment is not bundled; recreate it from `requirements.txt` or `environment-standalone.yml` and point
   `config.json` at it.
 - Paths recorded inside the historical training receipts (`training_summary.json`) refer to the machine that produced
@@ -190,7 +196,8 @@ finds no test files here and exits with a non-zero code. Only the Python tests a
 
 ## Documentation
 
-The user and setup documents are in Chinese:
+These documents are in Chinese. The standalone, installation and delivery guides describe a historical Windows
+package, whose bundled datasets and GWAS binaries are not included in this repository:
 
 | File | Contents |
 | --- | --- |
