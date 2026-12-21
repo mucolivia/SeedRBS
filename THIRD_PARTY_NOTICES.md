@@ -7,13 +7,16 @@ below are either dependencies installed by the user, or files that are redistrib
 
 | File | Origin | License |
 | --- | --- | --- |
-| `workspace/data/model/library/yolo11n-seg__empty-baseline/weights/yolo11n-seg.pt` | COCO-pretrained YOLO11n-seg weight published by Ultralytics (SHA-256 `55ed65c56c91713d23e8402371c6c49a6fd84f257f7dce452e8d70e41dcbe152`) | AGPL-3.0 (Ultralytics) |
+| `workspace/data/model/library/seed-rbs-19class-a4/weights/seed202608281_window_e030.pt`, `seed202608282_window_e030.pt`, `seed202608283_window_e030.pt` | trained in this study (Seed-RBS A4, 19 classes, epoch 30, seeds 202608281/202608282/202608283) | AGPL-3.0 |
+| `workspace/data/model/library/seed-rbs-19class-a4/extras/cnn_model.pt` | trained in this study (A4 replay-selection CNN, seed 202608281) | AGPL-3.0 |
+| `workspace/data/model/library/seed-rbs-19class-a4/extras/mobile_sam.pt` | MobileSAM (`vit_t`), ChaoningZhang/MobileSAM (Zhang et al., 2023) | Apache-2.0 (MobileSAM) |
 | `public/fonts/SourceHanSansSC-subset.woff2` | Source Han Sans SC, subset | SIL Open Font License 1.1 |
 | `public/fonts/seed-vision-script.woff` | subset of Zhi Mang Xing (Wei Zhimang, The ZhiMangXing Project Authors) | SIL Open Font License 1.1 — full text in `public/fonts/OFL-ZhiMangXing.txt` |
 | `public/fonts/InterVariable.woff2` | Inter, Rasmus Andersson | SIL Open Font License 1.1 |
 
-The bundled weight is the empty (COCO) baseline used as the starting point of the single-class experiment. It is not a
-model trained in this study.
+The three `window_e030.pt` checkpoints are the epoch-30 weights of the A4 arm of the 19-class main experiment — the
+configuration the paper reports. Seed-RBS was developed from YOLO11n-seg; the COCO-pretrained `yolo11n-seg.pt`
+starting weight is **not** redistributed in this repository.
 
 ## Dependencies installed by the user (not redistributed here)
 
@@ -34,6 +37,7 @@ model trained in this study.
 
 ## Data
 
-The `workspace/` data archive distributed through Zenodo contains seed images collected for the study and images from
-public datasets cited in the paper. Genotype data (VCF) and GWAS association outputs are not redistributed. If you
-reuse the archive, check the terms of the original image sources cited in the paper.
+Seed images and annotations are distributed through **SeedShelf** (<https://seedrbs.smarttwig.cn/>), not in this
+repository. They include photographs collected for the study and images from public datasets cited in the paper.
+Genotype data (VCF) and GWAS association outputs are not redistributed. If you reuse the images, check the terms of
+the original sources cited in the paper.

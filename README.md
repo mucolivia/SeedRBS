@@ -36,10 +36,11 @@ community the application can search and upload to.
 | `harness/skills/*/SKILL.md` | the five HARNESS workspace skills (written in Chinese) |
 | `tools/` | development and verification utilities, packaging script (`package.ps1`), absolute-path audit |
 | `public/` | images, fonts (OFL) and demo samples |
-| `workspace/data/model/library/yolo11n-seg__empty-baseline/` | COCO-pretrained YOLO11n-seg baseline weight (5.9 MB) used as the starting point of the single-class experiment |
+| `workspace/data/model/library/seed-rbs-19class-a4/` | the paper's main model: Seed-RBS A4 (MCL full system), 19 classes, e30 — three seed checkpoints plus the selection CNN and the MobileSAM backend |
 
-`workspace/` is otherwise **not tracked here** — the data archive is distributed separately (see
-[Data availability](#data-availability)). `dist/`, `bin/`, `config.json` and analysis output directories are also
+`workspace/` is otherwise **not tracked here**: the seed images and annotations are in
+[SeedShelf](https://seedrbs.smarttwig.cn/), and the exact splits used in the paper are available on reasonable request
+(see [Data availability](#data-availability)). `dist/`, `bin/`, `config.json` and analysis output directories are also
 ignored; the front end is built locally (`npm run build`) and the GWAS binaries are supplied by the user.
 
 ## Requirements
@@ -50,6 +51,8 @@ ignored; the front end is built locally (`npm run build`) and the GWAS binaries 
 | Python | 3.10 – 3.12 with `torch` and `ultralytics` (see `requirements.txt`, or `environment-standalone.yml`) |
 | GPU | NVIDIA GPU with 8 GB VRAM or more is recommended; the interface opens without one, but training, prediction, measurement and GWAS need it |
 | GWAS binaries | PLINK 1.9 (`plink.exe`) and GEMMA (`gemma.exe`). **Not bundled**: place them in `bin/` or set `GWAS_PLINK` / `GWAS_GEMMA` |
+| Seed images and annotations | **not bundled** — browse and download them from SeedShelf (<https://seedrbs.smarttwig.cn/>); see [Data availability](#data-availability) |
+| COCO YOLO11n-seg starting weight | **not bundled** — only the strict A3 training entry needs it; supply it yourself (see [Data availability](#data-availability)) |
 | HARNESS assistant | **optional** — needs the DeepSeek Harness desktop app and your own DeepSeek API key; see [HARNESS assistant](#harness-assistant--when-it-works). Everything else works without it |
 
 ## Getting started
@@ -64,8 +67,9 @@ python -m pip install -r requirements.txt
 ```bash
 # 1. configuration: copy the template and point `python` at your interpreter
 cp config.example.json config.json          # Windows: copy config.example.json config.json
-# 2. data: download the data archive (see Data availability) and extract it at the repository root,
-#    so that ./workspace/data/... exists
+# 2. data: download the seed images and annotations you need from SeedShelf
+#    (https://seedrbs.smarttwig.cn/) and put them under ./workspace/data/... ; the
+#    paper's main model is already in the repository (workspace/data/model/library/...)
 # 3. run
 npm run dev                                  # http://127.0.0.1:5178
 ```
@@ -87,12 +91,32 @@ Every check carries `ok` and, when it fails, a `hint` that names the setting to 
 
 | Item | Where |
 | --- | --- |
-| `workspace/` data archive (about 13 GB): registered datasets, labelled samples, the bundled baseline weight, the trained weights and historical experiment snapshots, phenotype input tables and result tables | Zenodo, DOI `10.5281/zenodo.XXXXXXXXX` *(to be minted)* |
-| Public seed-image library (browse and download without an account) | SeedShelf — <https://seedrbs.smarttwig.cn/> |
+| Seed images and annotations (the 19-class main experiment) | **SeedShelf** — <https://seedrbs.smarttwig.cn/>: browse and download without an account |
+| The exact train/validation splits and the 155-image held-out test panel used in the paper (`hb19_paper19_20261109`, `hb19_test4_155_20261202`), and the complete training archive | **available from the corresponding author on reasonable request** |
+| The paper's main model — Seed-RBS A4 (MCL full system), 19 classes, e30, three seeds, plus its selection CNN and MobileSAM backend | **this repository**: `workspace/data/model/library/seed-rbs-19class-a4/` |
 | Genotype data (VCF) and GWAS association outputs | **not redistributed** — the GWAS workspace accepts the user's own VCF files and phenotype tables |
-| COCO-pretrained YOLO11n-seg baseline weight | this repository: `workspace/data/model/library/yolo11n-seg__empty-baseline/` |
+| COCO-pretrained YOLO11n-seg starting weight (only needed by the strict A3 training entry) | not bundled; supply `yolo11n-seg.pt` yourself (drop it in the data root or set `SEEDS_STRICT_A3_START`) |
 
-Extract the archive at the repository root so that the data root the application expects (`./workspace`) exists.
+## The bundled model
+
+The repository ships `workspace/data/model/library/seed-rbs-19class-a4/`:
+
+| File | Size | What it is |
+| --- | --- | --- |
+| `weights/seed202608281_window_e030.pt` | 5.76 MB | Seed-RBS A4, 19 classes, epoch 30, seed 202608281 |
+| `weights/seed202608282_window_e030.pt` | 5.76 MB | same, seed 202608282 |
+| `weights/seed202608283_window_e030.pt` | 5.76 MB | same, seed 202608283 |
+| `extras/cnn_model.pt` | 0.07 MB | the A4 replay-selection CNN (seed 202608281) |
+| `extras/mobile_sam.pt` | 38.84 MB | MobileSAM, the fixed backend of SeedSAM |
+
+Seed-RBS was **developed from YOLO11n-seg** (Ultralytics); the three checkpoints above are the epoch-30 weights of
+the A4 arm of the 19-class main experiment, i.e. the configuration the paper reports (`A4 · MCL full system`). The
+paper reports **three-seed means** over these seeds. The selection CNN was only saved for seed 202608281; the other
+two seeds are not paired with one.
+
+What is *not* in the repository: the COCO-pretrained `yolo11n-seg.pt` starting weight. The strict A3 training entry
+locks its starting point to that weight by SHA-256, so without it that one entry stops with an explicit message; every
+other entry (prediction, measurement, GWAS, ordinary training) is unaffected.
 
 ## Configuration
 
@@ -115,7 +139,7 @@ Environment variables override the configuration file (all are optional):
 | `SEEDS_WORKSPACE_ROOT` | data root, overrides `dataRoot` |
 | `YOLO_TRAIN_PYTHON`, `YOLO_PREDICT_PYTHON`, `YOLO_TEST_PYTHON`, `GL_MEASURE_PYTHON`, `GWAS_PYTHON`, `LABELME_PYTHON` | per-task Python interpreter |
 | `YOLO_ULTRALYTICS_PATH` | a local checkout of the Ultralytics source used instead of the installed package |
-| `SEEDS_STRICT_A3_START` | starting weight for the strict A3 stage (defaults to the bundled COCO baseline) |
+| `SEEDS_STRICT_A3_START` | starting weight for the strict A3 stage — point it at your own COCO `yolo11n-seg.pt` (the weight is not bundled; see [Data availability](#data-availability)) |
 | `GWAS_PLINK`, `GWAS_GEMMA` | PLINK and GEMMA binaries |
 | `DEEPSEEK_API_KEY`, `SEEDS_HARNESS_*` | HARNESS assistant provider, model, executable and permissions |
 | `SEEDSHELF_ORIGIN`, `SEEDSHELF_TIMEOUT_MS` | SeedShelf origin and timeout |
@@ -144,10 +168,11 @@ The assistant is optional: nothing in the application depends on it. Set nothing
 
 ## Reproducibility notes
 
-- The original 19-class training YAMLs, the frozen development validation panel and the parent weights required to
-  rerun the whole incremental chain are not part of the archive. The archive carries
-  `hb19_paper19_20261109` (train/val source images of the 19-class sequence) and
-  `hb19_test4_155_20261202` (the 155-image held-out test panel of the last four classes).
+- The seed images and annotations are in SeedShelf; the exact train/validation splits of the 19-class sequence
+  (`hb19_paper19_20261109`) and the 155-image held-out test panel (`hb19_test4_155_20261202`) are available from the
+  corresponding author on reasonable request, as is the complete training archive (all arms, stages and seeds).
+- The original 19-class training YAMLs and the parent weights required to rerun the whole incremental chain end to end
+  are not bundled; the repository carries the trained epoch-30 weights of the final configuration (A4) instead.
 - The Python environment is not bundled; recreate it from `requirements.txt` or `environment-standalone.yml` and point
   `config.json` at it.
 - Paths recorded inside the historical training receipts (`training_summary.json`) refer to the machine that produced
@@ -181,10 +206,9 @@ The user and setup documents are in Chinese:
 ## License
 
 This repository is licensed under the **GNU Affero General Public License v3.0** (`LICENSE`) — the same license as
-Ultralytics YOLO, on which the training and inference code depends. Third-party components, including the bundled
-COCO-pretrained weight and the fonts, are listed in `THIRD_PARTY_NOTICES.md`.
+Ultralytics YOLO, on which the training and inference code depends. Third-party components — the MobileSAM backend,
+the fonts — are listed in `THIRD_PARTY_NOTICES.md`.
 
 ## Citation
 
-Citation metadata is in `CITATION.cff`. If you use this code or the data archive, please cite the paper above and the
-archived release DOIs (code and dataset) once they are minted.
+Citation metadata is in `CITATION.cff`. If you use this code, please cite the paper above.

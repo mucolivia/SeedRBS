@@ -7,8 +7,9 @@ dist/
 config.json
 
 # ── data root ───────────────────────────────────────────────────────────────
-# The data archive (~13 GB) is distributed separately (Zenodo, see README).
-# Only the 5.9 MB COCO baseline weight stays in git, so ignore everything else
+# Seed images and annotations live in SeedShelf (https://seedrbs.smarttwig.cn/),
+# not in this repository; see README "Data availability".
+# Only the paper's main model entry stays in git, so ignore everything else
 # and re-include that one directory level by level.
 workspace/*
 !workspace/data/
@@ -17,7 +18,7 @@ workspace/data/*
 workspace/data/model/*
 !workspace/data/model/library/
 workspace/data/model/library/*
-!workspace/data/model/library/yolo11n-seg__empty-baseline/
+!workspace/data/model/library/seed-rbs-19class-a4/
 
 # ── runtime / analysis output ───────────────────────────────────────────────
 output/

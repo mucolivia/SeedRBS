@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use this software or the accompanying data archive, please cite the article and the archived releases."
+message: "If you use this software, please cite the article."
 type: software
 title: "Seed-RBS: Continual Seed Instance Segmentation with Few Annotations for High-Precision and High-Throughput Phenotyping"
 abstract: >-
@@ -12,11 +12,8 @@ license: AGPL-3.0-only
 license-url: "https://www.gnu.org/licenses/agpl-3.0.txt"
 
 repository-code: "https://github.com/mucolivia/SeedRBS"
-# Identifiers are filled in once the DOIs are minted (see manuscript Data availability).
-# identifiers:
-#   - type: doi
-#     value: "10.5281/zenodo.XXXXXXXXX"
-#     description: "Archived code release"
+# No archived-release DOI: the seed images and annotations live in SeedShelf
+# (https://seedrbs.smarttwig.cn/), and the study's splits are available on request.
 
 authors:
   - family-names: Zhao
