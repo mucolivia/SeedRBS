@@ -1,0 +1,41 @@
+# ── dependencies and build output ───────────────────────────────────────────
+node_modules/
+dist/
+.cache/
+
+# ── local configuration (machine specific; it may hold an API key) ──────────
+config.json
+
+# ── data root ───────────────────────────────────────────────────────────────
+# The data archive (~13 GB) is distributed separately (Zenodo, see README).
+# Only the 5.9 MB COCO baseline weight stays in git, so ignore everything else
+# and re-include that one directory level by level.
+workspace/*
+!workspace/data/
+workspace/data/*
+!workspace/data/model/
+workspace/data/model/*
+!workspace/data/model/library/
+workspace/data/model/library/*
+!workspace/data/model/library/yolo11n-seg__empty-baseline/
+
+# ── runtime / analysis output ───────────────────────────────────────────────
+output/
+release/
+runs/
+bin/
+.opencode/
+backup/
+.oil-ui/
+*.zip
+
+# ── Python ──────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# ── misc local state ────────────────────────────────────────────────────────
+seed-tools.registry.local.json
+.DS_Store
+Thumbs.db

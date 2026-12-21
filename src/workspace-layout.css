@@ -1,0 +1,1317 @@
+/* 增量布局样式：在现有 visual-refresh.css 之后导入。 */
+/* Resource layout · Hallmark critique P4 H5 E4 S5 R4 V4. */
+#app .workspace:not(.home-view) { --sidebar-width: 252px; }
+#app .workspace.resource-collapsed { grid-template-columns: minmax(0,1fr); }
+#app .workspace.resource-collapsed.harness-open { grid-template-columns: minmax(0,1fr) var(--harness-width,380px); }
+#app .workspace.resource-collapsed .main-content { grid-column: 1; }
+#app .workspace.resource-collapsed .harness-panel { grid-column: 2; }
+#app .workspace .workspace-toolbar { max-width: 1340px; margin: 0 auto 26px; }
+#app .workspace .workspace-context { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding-bottom: 20px; border-bottom: 1px solid var(--sv-line); }
+#app .workspace .workspace-context-copy { min-width: 0; }
+#app .workspace .workspace-context-copy>strong { font-size: 20px; font-weight: 650; color: var(--sv-green); }
+#app .workspace .workspace-context-copy p { margin: 6px 0 0; font-size: 13px; line-height: 1.7; color: var(--sv-muted); }
+#app .workspace .resource-toggle { display: inline-flex; align-items: center; gap: 9px; flex-shrink: 0; padding: 11px 13px; border: 1px solid var(--sv-line); background: var(--sv-surface); color: var(--sv-green); border-radius: 9px; font: 500 13px var(--sv-font); white-space: nowrap; cursor: pointer; }
+#app .workspace .resource-toggle:hover { background: var(--sv-soft); border-color: var(--sv-green); }
+#app .workspace .resource-toggle[aria-expanded=true] { background: var(--sv-active); }
+#app .workspace .resource-toggle small { padding-left: 9px; border-left: 1px solid var(--sv-line); font-size: 11px; color: var(--sv-muted); }
+#app .workspace .workspace-model-picker { display: flex; align-items: center; gap: 12px; padding: 15px 18px; margin-top: 18px; border: 1px solid var(--sv-line); border-radius: 11px; background: var(--sv-surface); color: var(--sv-green); font-size: 13px; }
+#app .workspace .workspace-model-picker>span { white-space: nowrap; }
+#app .workspace .workspace-model-picker select { flex: 1; min-width: 0; max-width: 560px; padding: 10px 12px; border: 1px solid var(--sv-line); border-radius: 7px; background: var(--sv-soft); color: var(--sv-ink); font: inherit; }
+#app .workspace .sidebar { background: var(--sv-surface); }
+#app .workspace .sidebar-content { padding: 24px 12px; }
+#app .workspace .model-item { min-height: 92px; border: 1px solid var(--sv-line-soft); border-radius: 9px; padding: 13px 10px; }
+#app .workspace .model-item.selected { background: var(--sv-soft); border-color: var(--sv-green); box-shadow: inset 3px 0 var(--sv-green); }
+#app .workspace .model-copy strong { font-size: 13px; }
+#app .workspace .model-icon { width: 28px; flex-basis: 28px; height: 32px; border: 0; background: transparent; }
+#app .workspace .sidebar-heading { min-height: 88px; padding: 20px 16px; }
+@media(min-width:801px) and (max-width:1280px) {
+ #app .workspace.resource-collapsed.harness-open { grid-template-columns: minmax(0,1fr) min(var(--harness-width,380px),360px); }
+}
+@media(max-width:800px) {
+ #app .workspace.resource-collapsed,#app .workspace.resource-collapsed.harness-open { grid-template-columns: minmax(0,1fr); grid-template-rows: auto 1fr; }
+ #app .workspace.resource-collapsed .main-content { grid-row: 2; }
+ #app .workspace .workspace-context { align-items: flex-start; flex-direction: column; gap: 12px; }
+ #app .workspace .workspace-model-picker { flex-wrap: wrap; }
+ #app .workspace .workspace-model-picker select { flex-basis: 100%; width: 100%; }
+ #app .workspace.resource-collapsed.harness-open { grid-template-rows: auto auto 1fr; }
+ #app .workspace.resource-collapsed .harness-panel { grid-column: 1; }
+}
+
+/* Dataset editor: one continuous working surface. */
+#app .workspace:has(.dataset-workbench) .site-header { border-radius: 0; box-shadow: none; }
+#app .workspace .dataset-main-content { padding: 32px 44px; }
+#app .workspace .dataset-main-content>.workspace-toolbar { max-width: 1160px; margin-bottom: 0; }
+#app .workspace .dataset-main-content .workspace-context { border: 0; padding-bottom: 24px; }
+#app .workspace .dataset-main-content .workspace-context-copy>strong { font-size: 28px; letter-spacing: -.5px; }
+#app .workspace .dataset-page-content:has(.dataset-workbench) { max-width: 1160px; }
+#app .workspace .dataset-workbench { position: relative; gap: 0; padding: 0 30px; background: var(--sv-surface); border: 1px solid var(--sv-line); border-radius: 10px; }
+#app .workspace .dataset-workbench>.section-heading { position: absolute; top: 18px; right: 24px; min-height: 0; width: auto; margin: 0; padding: 0; background: transparent; border: 0; overflow: visible; }
+#app .workspace .dataset-workbench>.section-heading>div { display: none; }
+#app .workspace .dataset-workbench>.section-heading::before { display: none; }
+#app .workspace .dataset-workbench>.section-heading .icon-button { width: 32px; height: 32px; border: 0; background: var(--sv-soft); }
+#app .workspace .dataset-workbench>.build-card { padding: 25px 0; gap: 17px; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+#app .workspace .dataset-workbench>.build-card+.build-card { border-top: 1px solid var(--sv-line); padding-bottom: 0; }
+#app .workspace .dataset-workbench>.build-card:has(.build-fields) .card-head { padding-right: 44px; }
+#app .workspace .dataset-workbench .card-head h3 { font-size: 15px; color: var(--sv-ink); }
+#app .workspace .dataset-workbench .build-fields { display: grid; grid-template-columns: minmax(0,1fr) minmax(100px,.6fr) minmax(0,1fr) auto; gap: 16px; }
+#app .workspace .dataset-workbench .build-source { grid-column: 1 / 4; grid-row: 1; }
+#app .workspace .dataset-workbench .build-read { grid-column: 4; grid-row: 1; }
+#app .workspace .dataset-workbench .build-name { grid-column: 1; grid-row: 2; }
+#app .workspace .dataset-workbench .build-seed { grid-column: 2; grid-row: 2; }
+#app .workspace .dataset-workbench .build-note { grid-column: 3 / 5; grid-row: 2; }
+#app .workspace .dataset-workbench .compact-input { gap: 7px; font-size: 12px; color: var(--sv-muted); }
+#app .workspace .dataset-workbench .compact-input input { min-height: 39px; padding: 8px 11px; border-radius: 5px; }
+#app .workspace .dataset-workbench .build-read { min-height: 39px; padding-block: 8px; border-radius: 5px; }
+#app .workspace .dataset-workbench .plan-tools { margin: 0; gap: 8px; }
+#app .workspace .dataset-workbench .preset-button { padding: 6px 12px; border-radius: 5px; background: transparent; font-size: 12px; }
+#app .workspace .dataset-workbench .tool-hint { font-size: 11px; }
+#app .workspace .dataset-workbench .crop-plan th { padding: 11px 10px; font-size: 12px; background: var(--sv-soft); }
+#app .workspace .dataset-workbench .crop-plan th small { font-size: 10px; color: var(--sv-muted); }
+#app .workspace .dataset-workbench .crop-plan td { padding: 12px 10px; font-size: 13px; }
+#app .workspace .dataset-workbench .crop-plan .num-input { min-height: 34px; padding: 6px 8px; border-radius: 5px; text-align: right; font-size: 13px; }
+#app .workspace .dataset-workbench .crop-name { font-size: 12px; color: var(--sv-muted); }
+#app .workspace .dataset-workbench .num-cell { text-align: right; }
+#app .workspace .dataset-workbench .create-block { position: sticky; bottom: 0; z-index: 4; display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 5px 20px; padding: 17px 0; border-top: 1px solid var(--sv-line); background: var(--sv-surface); }
+#app .workspace .dataset-create-summary { font: 600 13px/1.6 var(--sv-font); color: var(--sv-ink); grid-column: 1; }
+#app .workspace .dataset-workbench .create-block .primary-button { grid-column: 2; grid-row: 1 / 3; border-radius: 6px; }
+#app .workspace .dataset-workbench .create-block .output-path { grid-column: 1; font-size: 10px; }
+#app .workspace .dataset-workbench>.build-alert { margin: 62px 0 0; }
+#app .workspace .dataset-workbench .crop-plan tr.disabled td { opacity: 1; color: var(--sv-muted); }
+@media(max-width:800px) {
+ #app .workspace .dataset-main-content { padding: 24px 16px; }
+ #app .workspace .dataset-workbench { padding: 0 16px; }
+ #app .workspace .dataset-workbench .build-fields { grid-template-columns: minmax(0,1fr) auto; }
+ #app .workspace .dataset-workbench .build-source { grid-column: 1; }
+ #app .workspace .dataset-workbench .build-read { grid-column: 2; }
+ #app .workspace .dataset-workbench .build-name { grid-column: 1 / -1; grid-row: 2; }
+ #app .workspace .dataset-workbench .build-seed { grid-column: 1 / -1; grid-row: 3; }
+ #app .workspace .dataset-workbench .build-note { grid-column: 1 / -1; grid-row: 4; }
+ #app .workspace .dataset-workbench .create-block { position: static; grid-template-columns: minmax(0,1fr); gap: 12px; }
+ #app .workspace .dataset-workbench .create-block .primary-button { grid-column: 1; grid-row: 3; }
+ #app .workspace .dataset-workbench .create-block .output-path { overflow-wrap: anywhere; }
+}
+
+/* Remove decorative captions and repeated explanatory copy, preserve data/errors. */
+#app .workspace :is(.ui-description,.tool-hint,.output-path,.workspace-context-copy>p,.annotation-guide-copy>p,.site-brand small,.sidebar-heading .brand-subtitle,.gwas-folder-hint) { display: none; }
+#app .workspace .gwas-block>.dataset-hint,
+#app .workspace .gwas-delegate>.dataset-hint,
+#app .workspace .gwas-delegate .gwas-actions .dataset-hint { display: none; }
+#app .workspace .dataset-workbench .create-block { grid-template-rows: auto; }
+#app .workspace .dataset-workbench .create-block .primary-button { grid-row: 1; }
+
+/* Annotation workspace: one aligned surface and compact mode navigation. */
+#app .workspace:has(.annotation-page-content) .main-content { padding: 30px 36px; }
+#app .workspace:has(.annotation-page-content) .workspace-toolbar,
+#app .workspace .annotation-page-content { max-width: 1160px; margin-inline: auto; }
+#app .workspace:has(.annotation-page-content) .workspace-toolbar { margin-bottom: 0; }
+#app .workspace:has(.annotation-page-content) .workspace-context { border: 0; padding-bottom: 0; display: flex; justify-content: flex-end; align-items: center; }
+#app .workspace .annotation-page-content { padding: 18px 26px 26px; border: 1px solid var(--sv-line); border-radius: 10px; background: var(--sv-surface); }
+#app .workspace .annotation-guide { min-height: 0; margin: 0; padding: 23px 0 18px; border: 0; border-radius: 0; background: transparent; border-bottom: 1px solid var(--sv-line); }
+#app .workspace .annotation-guide::before { display: none; }
+#app .workspace .annotation-guide h2 { font: 600 17px/1.5 var(--sv-font); color: var(--sv-ink); }
+#app .workspace .annotation-workbench { padding: 20px 0 0; border: 0; background: transparent; box-shadow: none; }
+#app .workspace :is(.labelme-panel,.convert-panel) { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+#app .workspace .annotation-workbench>.build-card { border: 0; background: transparent; box-shadow: none; padding-inline: 0; }
+@media(max-width:800px) {
+ #app .workspace:has(.annotation-page-content) .main-content { padding: 20px 14px; }
+ #app .workspace .annotation-page-content { padding: 16px 16px 18px; }
+ #app .workspace .annotation-guide { flex-direction: column; align-items: stretch; }
+}
+
+/* Botanical workspace: stronger artwork and a warmer, readable surface. */
+#app .workspace:not(.home-view) { --sv-paper: oklch(96.5% .018 94); --sv-side: oklch(93% .025 135); --sv-line: oklch(86% .021 125); --sv-soft: oklch(95% .022 120); --sv-active: oklch(90% .041 140); }
+#app .workspace:not(.home-view)::before { opacity: .62; filter: none; transform: none; }
+#app .workspace:not(.home-view) .sidebar { background: var(--sv-side); }
+/* 装饰图的不透明度统一在文件末尾那几节里给（连同 background-image / size / mask 一起），
+   这里只保留仍需单独压暗的几处。
+   `.page-heading` 那条已随页标题横幅一起删除 —— App.vue 里不再有这个元素。 */
+#app .workspace .canvas-empty::after { opacity: .38; }
+#app .workspace :is(.gwas-panel,.dataset-workbench)>.section-heading::before { opacity: .75; }
+#app .workspace .gwas-panel>.section-heading { background-color: var(--sv-soft); }
+#app .workspace .gallery-placeholder { background-color: var(--sv-soft); }
+#app .workspace .workspace-context-copy>strong { color: var(--sv-green); }
+
+/* The workspace heading already names this page; omit the repeated banner. */
+#app .workspace .gwas-panel > .section-heading { display: none; }
+
+/* GWAS 页两条多余的分隔线（用户圈出来要求删掉）：
+   `.dataset-section` 在 style.css 里自带 `border-top: 1px solid #cbd8c4`，本来是给
+   「一页里连续堆几段」的旧布局画分隔用的。但 GWAS 页里它们各自已经是一张带边框的卡片：
+     · 左栏  .gwas-column 本身有 border（visual-refresh.css）
+     · 右栏  .gwas-delegate 自己就是 .dataset-section，同时又带着卡片边框
+   于是卡片顶边内侧又多出一条 1px 线，看起来像「卡片里还套了一层」。
+
+   **必须限定 `:first-child`**：同一个 .gwas-column 里还有 `.gwas-report`（校验结果），
+   它那条 border-top 是「选文件」与「校验结果」两块之间的分隔线，删了会糊在一起。
+   只清卡片最顶上那条，padding 不动 —— 删线不该顺带改变内容留白。 */
+#app .workspace .gwas-panel .gwas-column > .dataset-section:first-child,
+#app .workspace .gwas-panel .gwas-delegate.dataset-section { border-top: 0; }
+
+/* Shared content alignment for all workspaces, including expanded sidebars. */
+#app .workspace:not(.home-view) .main-content,
+#app .workspace:not(.home-view):has(.annotation-page-content) .main-content,
+#app .workspace:not(.home-view) .dataset-main-content { padding: 32px 36px 30px; }
+#app .workspace:not(.home-view) .main-content > .workspace-toolbar,
+#app .workspace:not(.home-view) .main-content .page-content,
+#app .workspace:not(.home-view) .main-content .dataset-page-content,
+#app .workspace:not(.home-view) .main-content .annotation-page-content { width: 100%; max-width: 1160px; margin-left: auto; margin-right: auto; }
+@media(max-width:800px) {
+ #app .workspace:not(.home-view) .main-content,
+ #app .workspace:not(.home-view):has(.annotation-page-content) .main-content,
+ #app .workspace:not(.home-view) .dataset-main-content { padding: 24px 16px; }
+}
+
+/* Three workspaces are already named in primary navigation. Keep their resource toggles. */
+#app .workspace:has(.gwas-panel) .workspace-context-copy,
+#app .workspace:has(.prediction-workbench) .workspace-context-copy,
+#app .workspace:has(.dataset-main-content:not(:has(.annotation-page-content))) .workspace-context-copy { display: none; }
+#app .workspace:has(.gwas-panel) .workspace-context,
+#app .workspace:has(.prediction-workbench) .workspace-context,
+#app .workspace:has(.dataset-main-content:not(:has(.annotation-page-content))) .workspace-context { justify-content: flex-end; border-bottom: 0; padding-bottom: 12px; }
+@media(max-width:800px) {
+ #app .workspace:has(.gwas-panel) .workspace-context,
+ #app .workspace:has(.prediction-workbench) .workspace-context,
+ #app .workspace:has(.dataset-main-content:not(:has(.annotation-page-content))) .workspace-context { align-items: flex-end; }
+}
+
+/* Compact toolbars after redundant workspace headings are removed. */
+#app .workspace:has(.gwas-panel) .main-content > .workspace-toolbar,
+#app .workspace:has(.prediction-workbench) .main-content > .workspace-toolbar,
+#app .workspace:has(.dataset-main-content:not(:has(.annotation-page-content))) .main-content > .workspace-toolbar { margin-bottom: 14px; }
+#app .workspace:has(.gwas-panel) .workspace-context,
+#app .workspace:has(.dataset-main-content:not(:has(.annotation-page-content))) .workspace-context { padding: 0; min-height: 0; }
+#app .workspace .main-content > .workspace-toolbar-measure { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: stretch; gap: 12px; }
+#app .workspace .workspace-toolbar-measure .workspace-context { justify-content: flex-end; padding: 0; border: 0; }
+#app .workspace .workspace-toolbar-measure .workspace-model-picker { min-width: 0; margin: 0; padding: 10px 14px; }
+#app .workspace .workspace-toolbar-measure .workspace-model-picker > svg { flex-shrink: 0; }
+#app .workspace .workspace-toolbar-measure .resource-toggle { height: 100%; min-height: 44px; }
+@container (max-width:600px) {
+ #app .workspace .main-content > .workspace-toolbar-measure { grid-template-columns: minmax(0,1fr); }
+ #app .workspace .workspace-toolbar-measure .workspace-context { align-items: flex-end; }
+ #app .workspace .workspace-toolbar-measure .workspace-model-picker { flex-wrap: wrap; }
+ #app .workspace .workspace-toolbar-measure .workspace-model-picker select { flex-basis: 100%; width: 100%; max-width: none; }
+}
+
+/* Typography: calm headings, readable controls and aligned research data. */
+#app .workspace:not(.home-view) { --sv-font: 'Inter','Source Han Sans SC','Microsoft YaHei','PingFang SC',sans-serif; --sv-heading: 'Source Han Sans SC','Microsoft YaHei','PingFang SC',sans-serif; }
+#app .workspace:not(.home-view) :is(.workspace-context-copy>strong,.section-heading h1,.section-heading h2,.prediction-heading h2,.annotation-guide h2) { font-family: var(--sv-heading); font-weight: 650; letter-spacing: .01em; line-height: 1.4; }
+/* Shared page-title scale; controls and dense research data keep their current sizes. */
+#app .workspace:not(.home-view) :is(.workspace-context-copy>strong,.section-heading h1,.section-heading h2,.prediction-heading h2) { font-size: 28px; line-height: 1.4; overflow-wrap: anywhere; text-wrap: balance; }
+#app .workspace:not(.home-view) .title-line h1 { font-size: 40px; line-height: 1.35; text-wrap: balance; }
+/* 英文标题降一档：'A4 · MCL Full System · Bottle Gourd' 在 40px 下单行要 702px，
+   而标题列只有 693px，不降就会折成两行。容器查询下面另有一档，两边都得写，
+   否则 35px 这条（特异度更高）会把窄容器的 32px 覆盖掉。 */
+:lang(en) #app .workspace:not(.home-view) .title-line h1 { font-size: 35px; }
+#app .workspace:not(.home-view) .annotation-guide h2 { font-size: 20px; }
+#app .workspace:not(.home-view) :is(.section-heading,.prediction-heading) > div:first-child { min-width: 0; }
+@container (max-width:700px) {
+ #app .workspace:not(.home-view) :is(.workspace-context-copy>strong,.section-heading h1,.section-heading h2,.prediction-heading h2) { font-size: 24px; }
+ #app .workspace:not(.home-view) .title-line h1 { font-size: 32px; }
+ :lang(en) #app .workspace:not(.home-view) .title-line h1 { font-size: 28px; }
+}
+#app .workspace:not(.home-view) :is(.card-head h3,.gwas-panel h3,.sidebar-section-title) { font-family: var(--sv-heading); font-size: 16px; font-weight: 650; line-height: 1.5; }
+#app .workspace:not(.home-view) :is(button,input,select,textarea) { font-family: var(--sv-font); }
+#app .workspace:not(.home-view) :is(.primary-button,.outline-button,.resource-toggle,.file-pick) { font-size: 14px; font-weight: 600; }
+#app .workspace:not(.home-view) :is(.compact-input,.prediction-field,.path-field,.field-label) { font-size: 14px; line-height: 1.6; }
+#app .workspace:not(.home-view) :is(.crop-plan,.stage-table,.detail-table,.number-input,.num-input) { font-variant-numeric: tabular-nums; }
+#app .workspace:not(.home-view) :is(.crop-plan th,.stage-table th,.detail-table th) { font-size: 13px; font-weight: 600; }
+#app .workspace:not(.home-view) :is(.crop-plan td,.stage-table td,.detail-table td) { font-size: 14px; line-height: 1.6; }
+#app .workspace:not(.home-view) .site-navigation button { letter-spacing: .01em; }
+@media(max-width:520px) {
+ #app .workspace:not(.home-view) :is(.site-navigation button) { letter-spacing: 0; }
+ #app .workspace:not(.home-view) :is(.primary-button,.outline-button,.resource-toggle) { font-size: 13px; }
+}
+
+/* Keep the workspace footer compact so the model list gets more room. */
+#app .workspace .sidebar-content > .sidebar-divider { margin: 12px 8px 10px; }
+#app .workspace .sidebar-content > .sidebar-divider + .sidebar-section-title { margin: 0 0 5px; padding: 0 8px; font-size: 12px; line-height: 1.4; font-weight: 600; }
+/* 侧栏底部的两行说明（论文权重 / 部署口径）。
+   ⚠️ 这里必须是 `flex: none` + 固定 min-height：
+   侧栏是 `display:flex; flex-direction: column; overflow:hidden` 的容器，而模型列表
+   在 visual-refresh 里改成了 `flex: 0 1 auto; max-height: 238px` —— 一旦内容超过侧栏高度，
+   这两行作为可压缩的 flex 项会被压成 **0 高度**，于是两行的图标与文字画在同一个 y 上，
+   看起来就是「图片/文字位置重复、叠在一起」（用户截图反馈）。
+   现在它们不参与压缩，长文案改省略号。 */
+#app .workspace .sidebar-content > .sidebar-info {
+  flex: none;
+  min-height: 25px;
+  padding: 0 8px;
+  gap: 7px;
+  font-size: 11px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+#app .workspace .sidebar-content > .sidebar-info > span:first-of-type { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#app .workspace .sidebar-content > .sidebar-info .info-label { flex: none; }
+#app .workspace .sidebar-content > .sidebar-info svg { width: 14px; height: 14px; flex-shrink: 0; }
+#app .workspace .sidebar-content > .sidebar-info .info-label { font-size: 10px; }
+
+/* Navigation detailing echoes a leaf and seed without competing with labels. */
+#app .workspace .site-header { position: sticky; isolation: isolate; }
+#app .workspace .site-header::after { content: ''; position: absolute; left: 24px; right: 24px; bottom: -1px; height: 2px; background: linear-gradient(90deg, var(--sv-green) 0%, var(--sv-gold) 12%, transparent 34%, transparent 78%, var(--sv-active) 100%); opacity: .55; pointer-events: none; }
+#app .workspace .site-brand { position: relative; }
+#app .workspace .site-brand::after { content: ''; width: 9px; height: 14px; flex: 0 0 auto; margin-left: 2px; border: 1px solid var(--sv-gold); border-radius: 80% 15% 80% 15%; transform: rotate(32deg); opacity: .8; }
+/* 用户要求页头品牌「logo 和标题名称加粗放大一点」。
+   visual-refresh.css 末尾那段定义标题字体时把字重统一压到 400（"one display face"），
+   这里提回 700 —— 与那条规则同特异度（都是 1,2,1），本文件后加载即可覆盖，不需要 !important。 */
+#app .workspace .site-brand strong { font-weight: 700; }
+#app .workspace .site-navigation button:not(.active):hover { background: var(--sv-soft); }
+#app .workspace .site-navigation button.active svg { color: var(--sv-surface); }
+@media(max-width:800px) {
+ #app .workspace .site-header::after { left: 16px; right: 16px; }
+ #app .workspace .site-brand::after { width: 6px; height: 9px; margin-left: 0; }
+}
+
+/* Model workspace: compact model rows, continuous facts and training surface. */
+#app .workspace:has(.training-workbench) .model-list { gap: 3px; }
+#app .workspace:has(.training-workbench) .model-item { min-height: 65px; padding: 10px 9px; border: 1px solid transparent; border-radius: 7px; box-shadow: none; }
+#app .workspace:has(.training-workbench) .model-item.selected { background: var(--sv-active); border-color: transparent; border-left: 3px solid var(--sv-green); box-shadow: none; }
+#app .workspace:has(.training-workbench) .model-item:hover:not(.selected) { background: var(--sv-soft); }
+#app .workspace:has(.training-workbench) .model-copy { gap: 3px; }
+#app .workspace:has(.training-workbench) .page-heading { margin-bottom: 0; border-radius: 12px 12px 0 0; min-height: 160px; }
+#app .workspace:has(.training-workbench) .checkpoint-facts { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 0; margin-bottom: 24px; padding: 8px 12px; border: 1px solid var(--sv-line); border-top: 0; border-radius: 0 0 12px 12px; background: var(--sv-surface); }
+#app .workspace:has(.training-workbench) .checkpoint-facts>div { padding: 14px 18px; gap: 5px; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+#app .workspace:has(.training-workbench) .checkpoint-facts>div:not(:nth-child(3n+1)) { border-left: 1px solid var(--sv-line-soft); }
+#app .workspace:has(.training-workbench) .checkpoint-facts strong { font-size: 17px; }
+#app .workspace .training-workbench { display: grid; grid-template-columns: minmax(0,1fr); gap: 0; padding: 4px 26px; background: var(--sv-surface); border: 1px solid var(--sv-line); border-radius: 12px; }
+#app .workspace .training-workbench>.section-heading { grid-column: 1; padding: 22px 0; margin: 0; border-bottom: 1px solid var(--sv-line); }
+#app .workspace .training-workbench>.build-card { grid-column: 1; padding: 22px 0; border: 0; border-bottom: 1px solid var(--sv-line-soft); border-radius: 0; box-shadow: none; background: transparent; }
+#app .workspace .training-workbench>.training-actions { grid-column: 1; padding: 20px 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+@media(max-width:800px) {
+ #app .workspace:has(.training-workbench) .checkpoint-facts { grid-template-columns: repeat(2,minmax(0,1fr)); }
+ #app .workspace:has(.training-workbench) .checkpoint-facts>div:not(:nth-child(3n+1)) { border-left: 0; }
+ #app .workspace:has(.training-workbench) .checkpoint-facts>div:nth-child(even) { border-left: 1px solid var(--sv-line-soft); }
+ #app .workspace .training-workbench { padding: 4px 16px; }
+}
+
+/* Responsive shell: compact equal gutters, intrinsic sizing, never page zoom. */
+#app .workspace { --workspace-edge: clamp(12px, 1.5vw, 28px); }
+#app .workspace:not(.home-view) .main-content,
+#app .workspace:not(.home-view):has(.annotation-page-content) .main-content,
+#app .workspace:not(.home-view) .dataset-main-content { padding: 24px var(--workspace-edge) 28px; container-type: inline-size; }
+#app .workspace:not(.home-view) .main-content > .workspace-toolbar,
+#app .workspace:not(.home-view) .main-content .page-content,
+#app .workspace:not(.home-view) .main-content .dataset-page-content,
+#app .workspace:not(.home-view) .main-content .annotation-page-content { max-width: none; min-width: 0; margin-inline: 0; }
+#app .workspace :is(.page-heading-copy,.training-workbench,.dataset-workbench,.gwas-panel,.prediction-workbench) { min-width: 0; }
+#app .workspace .page-heading-copy { max-width: 100%; }
+#app .workspace :is(input,select,textarea) { min-width: 0; max-width: 100%; }
+@container (max-width: 700px) {
+  #app .workspace .gwas-body { grid-template-columns: minmax(0,1fr); }
+  #app .workspace .training-workbench .build-fields.params { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #app .workspace .training-workbench .hyper-modes { grid-template-columns: minmax(0,1fr); }
+}
+/* Reflow the header before labels collide on laptops or enlarged browser text. */
+@media(max-width:1100px) {
+  /* 112 → 118：品牌图标放大到 42px 后，第一行从 40 变成 42，实测页头内容高 116.7px。
+     这个值同时控制 workspace 的 grid-template-rows 和侧栏的 top / 高度，
+     偏小会让侧栏顶部 4px 被页头盖住。 */
+  :root { --sv-header: 118px; }
+  #app .workspace .site-header { height: auto; min-height: var(--sv-header); flex-wrap: wrap; padding: 10px var(--workspace-edge); gap: 8px 12px; }
+  #app .workspace .site-brand { min-width: 0; margin-right: auto; gap: 9px; }
+  /* 两行页头空间宽裕，图标与标题同步放大 */
+  #app .workspace .brand-symbol { width: 40px; height: 42px; border-radius: 10px; }
+  #app .workspace .brand-symbol svg { width: 23px; height: 23px; }
+  #app .workspace .site-brand strong { font-size: 19px; line-height: 1.15; letter-spacing: .3px; }
+  #app .workspace .header-actions { flex: 0 0 auto; }
+  #app .workspace .site-navigation { order: 3; flex: 1 0 100%; width: 100%; min-width: 0; overflow: visible; }
+  #app .workspace .site-navigation .nav-slot { flex: 1 1 0; min-width: 0; }
+  #app .workspace .site-navigation button { width: 100%; min-height: 38px; padding: 8px 5px; font-size: 12px; }
+}
+/* 英文页头单独一条：英文导航标签（Model Workbench / Build Dataset / GWAS Analysis…）
+   比中文长很多 —— 5 个按钮的固有宽度合计 665px，加上品牌区 223px、右侧控件 304px
+   和间距内边距，单行页头需要 1247px 内容宽度，再算上滚动条吃掉的 17px，
+   窗口得到 ~1290 才真正不重叠。所以 1101–1289 这段在英文下也改成两行（同 ≤1100 那套）。
+
+   为什么不直接把阈值抬到 1290：那样中文在 1280 宽的屏上也会变成两行，白白少 64px 内容高度。
+   这里用 :lang(en) 提特异度（i18n.js 会把 documentElement.lang 设成 en），
+   所以不需要依赖书写顺序，中文行为与以前完全一致。 */
+@media (min-width: 1101px) and (max-width: 1289px) {
+  :root:lang(en) { --sv-header: 118px; }
+  :lang(en) #app .workspace .site-header { height: auto; min-height: var(--sv-header); flex-wrap: wrap; padding: 10px var(--workspace-edge); gap: 8px 12px; }
+  :lang(en) #app .workspace .site-brand { min-width: 0; margin-right: auto; }
+  :lang(en) #app .workspace .header-actions { flex: 0 0 auto; }
+  :lang(en) #app .workspace .site-navigation { order: 3; flex: 1 0 100%; width: 100%; min-width: 0; overflow: visible; }
+  :lang(en) #app .workspace .site-navigation .nav-slot { flex: 1 1 0; min-width: 0; }
+  :lang(en) #app .workspace .site-navigation button { width: 100%; min-height: 38px; padding: 8px 5px; font-size: 12px; }
+}
+@media(max-width:560px) {
+  /* 156 → 162：两行页头往上多长 2px（图标 42px），导航那行是 3 列 × 2 行 ≈ 88px，
+     再加 16px 上下内边距和 8px 行距，给到 162 才不会让页头溢出自己的 grid 行。 */
+  :root { --sv-header: 162px; }
+  #app .workspace .site-header { padding: 8px 12px; }
+  #app .workspace .site-navigation { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); border-radius: 12px; }
+  #app .workspace .site-navigation .nav-slot { width: 100%; }
+  #app .workspace .site-navigation button { min-height: 40px; font-size: 12px; }
+  #app .workspace .site-brand strong { font-size: 15.5px; letter-spacing: 0; }
+  #app .workspace:not(.home-view) .main-content,
+  #app .workspace:not(.home-view):has(.annotation-page-content) .main-content,
+  #app .workspace:not(.home-view) .dataset-main-content { padding-top: 18px; }
+}
+
+
+/* 标定页说明条已去掉二级标题与说明文字，LabelMe 模式只剩一个下载入口，
+   那就把它排成一行紧凑动作，而不是继续占一条带下边框的「标题行」。 */
+#app .workspace .annotation-guide.has-download {
+  min-height: 0;
+  padding: 14px 0 10px;
+  border-bottom: 0;
+  gap: 0;
+}
+#app .workspace .annotation-guide.has-download .annotation-download-link { min-height: 34px; padding: 6px 12px; font-size: 12px; }
+
+
+/* 标定页：**仅轻标注模式**把外层边框拉到页面底部，画布随之铺满可用高度。
+   链路：main-content → annotation-page-content → annotation-workbench
+        → web-annotation → anno-body → anno-stage（画布行 1fr）→ canvas-wrap → web-canvas
+   每一层都要 min-height:0，否则 grid/flex 子项不会收缩，画布会被撑回原来的固定高度。
+
+   注意 `:has(.web-annotation)`：LabelMe 与转换器两页没有画布，内容本来就短，
+   一旦被 flex 拉满高度就会出现「一行字在顶、字段在底」的巨大空隙，所以那两页必须保持自然高度。 */
+#app .workspace:has(.annotation-page-content):has(.web-annotation) .main-content {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+#app .workspace:has(.annotation-page-content):has(.web-annotation) .annotation-page-content {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+#app .workspace:has(.annotation-page-content):has(.web-annotation) .annotation-workbench {
+  flex: 1 1 auto;
+  min-height: 0;
+  align-content: stretch;
+  grid-template-rows: minmax(0, 1fr);
+}
+#app .workspace .annotation-workbench > .web-annotation {
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+#app .workspace .web-annotation > .anno-body {
+  min-height: 0;
+  align-items: stretch;
+  grid-template-rows: minmax(0, 1fr);
+}
+#app .workspace .anno-body > .anno-stage {
+  min-height: 0;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+}
+#app .workspace .anno-stage > .canvas-wrap { min-height: 0; }
+#app .workspace .canvas-wrap > .web-canvas { height: 100%; min-height: 0; }
+
+
+/* 表型测量页：底部不留白 ─────────────────────────────────────────────
+   原来底部有 77px 空白，来自两处：
+     ① .workspace 的 align-items:start 让 .main-content 只占 789px（网格行高 838px）；
+     ② .main-content 自带 padding-bottom:28px。
+   修法：这一页让 main 拉满行高、去掉下内边距，卡片用 flex 接管剩余高度，
+   并把最后一块（预测结果框）放进 1fr 行，让它自己吃掉多余空间 ——
+   这样内容多时仍是自然撑高（前三行是 auto），不会把结果框压扁。 */
+#app .workspace:has(.prediction-workbench) .main-content {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding-bottom: 0;
+}
+#app .workspace:has(.prediction-workbench) .main-content > .page-content {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+#app .workspace:has(.prediction-workbench) .prediction-workbench {
+  flex: 1 1 auto;
+  min-height: 0;
+  grid-template-rows: auto auto auto minmax(340px, 1fr);
+}
+/* 结果框保留 340px 下限（与 .gallery-placeholder 原设计一致）：
+   视口矮时宁可让页面滚动，也不能把预览区压成一条缝。 */
+#app .workspace:has(.prediction-workbench) .prediction-workbench > .prediction-gallery {
+  height: 100%;
+}
+
+
+/* 标定页：顶部留一点呼吸空间（不要 69px 空带，也不要完全贴死） ──────────
+   工具栏已从标定页移除，原来页头到卡片之间有 69px 纯留白：
+     main-content 上内边距 24px（:not(.home-view) 那条 padding 简写，特异度 (1,4,0)）
+     + annotation-workbench 20px + web-annotation 20px。
+   现在收成：页头上方 12px、卡片内部 8px —— 保留层次感但不局促。
+   注意必须带 :not(.home-view) 才是同特异度，否则被 padding 简写覆盖。 */
+#app .workspace:not(.home-view):has(.annotation-page-content) .main-content { padding-top: 12px; }
+#app .workspace .annotation-workbench { padding-top: 4px; }
+#app .workspace:has(.annotation-page-content) .web-annotation { padding-top: 4px; }
+
+
+/* 侧栏收起/展开：贴边小箭头（类似 QQ 贴边）──────────────────────────────
+   以前这个开关是工具栏里的「模型资源 / 收起」按钮，现在是贴在侧栏右边线上的小箭头：
+     展开时箭头朝左（点击收起），收起后箭头朝右（点击展开）。
+
+   定位方式：箭头是 .main-content 内部的绝对定位元素，锚点就是 main 的左边缘；
+   而 main 的左边缘正是侧栏的右边线。所以：
+     · 展开时 main 在第 2 列 → 箭头贴在侧栏右侧（内容区一侧），不压侧栏滚动条；
+     · 收起后 main 占满整行 → 箭头自然变成贴页面左边缘。
+   两种情况共用同一条 left: 0，不需要按状态分支，也不需要知道侧栏具体宽度。
+
+   （不能做成 workspace 的 grid item：那会占掉第 1 列的自动放置位，
+     把侧栏挤到第 2 列、主内容挤到第 1 列，布局整体错位。） */
+#app .workspace .main-content { position: relative; }
+
+#app .workspace .sidebar-toggle {
+  position: absolute;
+  top: 96px;
+  left: 0;
+  z-index: 32;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 60px;
+  padding: 0;
+  border: 1px solid var(--sv-line);
+  border-left: 0;
+  border-radius: 0 999px 999px 0;
+  background: var(--sv-surface);
+  color: var(--sv-green);
+  cursor: pointer;
+  box-shadow: 2px 0 10px var(--sv-shadow);
+  transition: background-color .16s ease, color .16s ease;
+}
+#app .workspace .sidebar-toggle:hover { background: var(--sv-active); color: var(--sv-green); }
+#app .workspace .sidebar-toggle:focus-visible { outline: 2px solid var(--sv-green); outline-offset: 2px; }
+
+/* 首页无侧栏 */
+#app .workspace.home-view .sidebar-toggle { display: none; }
+
+/* 窄屏（≤800px）栅格变成上下堆叠，箭头改固定在左上角，避免跟随堆叠顺序乱跑 */
+@media (max-width: 800px) {
+  #app .workspace .sidebar-toggle { position: fixed; top: calc(var(--sv-header, 68px) + 8px); left: 8px; z-index: 40; }
+}
+
+/* 模型库条目：中英文混排时高度必须一致 ────────────────────────────────────
+   侧栏只有 252px，英文组名比中文长得多（「选图+Balance+SeedSAM」→「Selection + Balance + SeedSAM」），
+   实测切到英文后同一列表里出现了 99 / 119 / 138 三种条目高度，而且
+   `-webkit-line-clamp: 2` 会把后半截直接切掉 —— A3 那 33 条连 "Gourd" 都看不见了。
+   这里把它收成一套不会随文案长度漂移的盒子：
+     · 名称统一按「最多两行」排，短名也占满两行（min-height 用 em，字号变了跟着变）；
+     · 两行元数据各锁一行，超出省略（完整论文位置在右侧详细信息里有）。
+   两件事都不是为了好看：名字被裁掉是信息丢失，高度参差会让 124 条列表读起来没有节奏。 */
+#app .workspace .model-copy strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  min-height: 3.1em;   /* = 2 行 × line-height 1.55，短名也撑满，条目高度才齐 */
+  line-height: 1.55;
+  overflow: hidden;
+}
+#app .workspace .model-copy small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 英文再降一档字号，让最长的组名（「A3 · Selection + Balance + SeedSAM · Malabar Spinach」）
+   也能压进两行。中文不动 —— 中文本来就只有一两行，没必要缩。 */
+:lang(en) #app .workspace .model-copy strong { font-size: 12px; }
+:lang(en) #app .workspace .model-copy small { font-size: 10.5px; }
+
+/* 英文侧栏加宽一档。252px 时条目里能留给名称的只有 154px，
+   「A2 · Selection + Balance/IRPD · Bottle Gourd」单行 257px，贪心折行只能折成三行，
+   于是第二行末尾的作物名会被 clamp 切掉。加宽 36px 后名称区到 190px，两行就能放下。
+   （中文侧栏仍是 252px：中文名在 252 下已经能排两行，没必要跟着变宽。） */
+:lang(en) #app .workspace:not(.home-view) { --sidebar-width: 288px; }
+
+
+/* Harness 底部：模型 + 推理强度 = 胶囊 + 向上弹的配置层 ─────────────────────
+   改之前是两个原生 select 平分 `.harness-composer-row` 的第一列。
+   面板宽 380px、扣掉内边距和发送按钮，每栏只剩 130–170px，
+   而浏览器给 select 收尾用的是原生省略号，于是最常看到的是「deepsee…」——
+   恰好是最该看清的那一项（选了哪个模型）被裁掉了。
+   现在胶囊一行读完整路由，点开才展开：模型列表（label + 真实 id）+ 强度滑条。
+   `.harness-composer-row` 仍是 `minmax(0,1fr) auto`，所以胶囊要自己撑满第一列。 */
+#app .workspace .harness-quick {
+  position: relative;
+  display: block;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sv-ink);
+}
+
+#app .workspace .harness-quick-trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0 11px;
+  border: 1px solid var(--sv-line);
+  border-radius: 999px;
+  background: var(--sv-surface);
+  color: var(--sv-ink);
+  font-family: var(--sv-font);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color .16s ease, border-color .16s ease;
+}
+#app .workspace .harness-quick-trigger:hover:not(:disabled) { background: var(--sv-soft); border-color: var(--sv-green); }
+#app .workspace .harness-quick-trigger:disabled { opacity: .6; cursor: not-allowed; }
+#app .workspace .harness-quick-trigger:focus-visible { outline: 2px solid var(--sv-green); outline-offset: 2px; }
+#app .workspace .harness-quick.open .harness-quick-trigger { background: var(--sv-active); border-color: var(--sv-green); }
+#app .workspace .harness-quick-glyph { flex: none; color: var(--sv-green); }
+/* 模型名是唯一必须完整的字段：给它全部剩余宽度，超长才省略 */
+#app .workspace .harness-quick-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+#app .workspace .harness-quick-sep { flex: none; color: var(--sv-muted); }
+#app .workspace .harness-quick-effort { flex: none; color: var(--sv-muted); }
+#app .workspace .harness-quick-caret { flex: none; margin-left: auto; color: var(--sv-muted); transition: transform .16s ease; }
+#app .workspace .harness-quick-caret.flip { transform: rotate(180deg); }
+
+/* 配置层：定位在胶囊上方（footer 贴着面板底，向下弹会被裁）。
+   `overflow: hidden` 在 .harness-panel 上，所以弹层绝不能横向超出面板宽度。 */
+#app .workspace .harness-config {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 60;
+  display: grid;
+  gap: 11px;
+  width: min(292px, 100%);
+  padding: 12px;
+  border: 1px solid var(--sv-line);
+  border-radius: 16px;
+  background: var(--sv-surface);
+  box-shadow: 0 16px 36px var(--sv-shadow);
+}
+#app .workspace .harness-config-head { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 8px; }
+#app .workspace .harness-config-glyph {
+  display: grid; place-items: center;
+  width: 26px; height: 26px;
+  border-radius: 8px;
+  background: var(--sv-soft);
+  color: var(--sv-green);
+}
+#app .workspace .harness-config-model {
+  display: flex; align-items: center; justify-content: center; gap: 3px;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sv-green);
+  font-family: var(--sv-font);
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#app .workspace .harness-config-model:hover:not(:disabled) { background: var(--sv-active); }
+#app .workspace .harness-config-model svg { flex: none; transition: transform .16s ease; }
+#app .workspace .harness-config-model svg.is-open { transform: rotate(90deg); }
+#app .workspace .harness-config-reset {
+  display: grid; place-items: center;
+  width: 26px; height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sv-muted);
+  cursor: pointer;
+}
+#app .workspace .harness-config-reset:hover:not(:disabled) { background: var(--sv-soft); color: var(--sv-green); }
+
+/* 模型列表：产品名 + 真实路由 id。id 是后端认的那个名字，不能只显示产品名。
+   允许折行：面板拖到最小 300px 时弹层只剩 180px 左右，
+   「DeepSeek-V4.1-Flash  deepseek-flash」一行放不下，硬撑就会横向溢出。 */
+#app .workspace .harness-config-models { display: grid; gap: 4px; }
+#app .workspace .harness-config-models button {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px;
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: var(--sv-soft);
+  color: var(--sv-ink);
+  font-family: var(--sv-font);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+#app .workspace .harness-config-models button:hover:not(:disabled) { border-color: var(--sv-line); }
+#app .workspace .harness-config-models button.active { background: var(--sv-active); border-color: var(--sv-green); font-weight: 650; }
+#app .workspace .harness-config-models button > span { min-width: 0; overflow-wrap: anywhere; }
+#app .workspace .harness-config-models code { flex: none; color: var(--sv-muted); font-size: 10.5px; overflow-wrap: anywhere; }
+
+
+/* 强度滑条：轨道本身用 --sv-line 画，pass 过的段落靠圆点区分（滑条填充色跨浏览器不一致） */
+#app .workspace .harness-config-effort { display: grid; gap: 5px; }
+#app .workspace .harness-config-effort-head { display: flex; align-items: baseline; justify-content: space-between; font-size: 11.5px; color: var(--sv-muted); }
+#app .workspace .harness-config-effort-head strong { color: var(--sv-green); font-size: 12.5px; font-weight: 650; }
+
+#app .workspace .harness-effort-range {
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+#app .workspace .harness-effort-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--sv-soft);
+  border: 1px solid var(--sv-line);
+}
+#app .workspace .harness-effort-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px; height: 16px;
+  margin-top: -6px;
+  border: 1px solid var(--sv-line);
+  border-radius: 50%;
+  background: var(--sv-surface);
+  box-shadow: 0 2px 6px var(--sv-shadow);
+}
+#app .workspace .harness-effort-range::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--sv-soft);
+  border: 1px solid var(--sv-line);
+}
+#app .workspace .harness-effort-range::-moz-range-thumb {
+  width: 16px; height: 16px;
+  border: 1px solid var(--sv-line);
+  border-radius: 50%;
+  background: var(--sv-surface);
+}
+#app .workspace .harness-effort-range:disabled { opacity: .5; cursor: not-allowed; }
+#app .workspace .harness-effort-range:focus-visible { outline: 2px solid var(--sv-green); outline-offset: 3px; border-radius: 999px; }
+
+#app .workspace .harness-effort-dots {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 7px;
+}
+#app .workspace .harness-effort-dots i {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--sv-line);
+  transition: background-color .16s ease, transform .16s ease;
+}
+#app .workspace .harness-effort-dots i.passed { background: var(--sv-green); }
+#app .workspace .harness-effort-dots i.current { transform: scale(1.7); }
+
+/* ── 设置页的「输出语言」下拉（应用内，不再用原生 select）──────────────────
+   原生 select 的**展开列表**由系统绘制，CSS 碰不到：灰底高亮条、直角、无内边距，
+   和面板里其它控件完全是两套观感。这里换成自绘列表。
+   触发按钮照抄同页 input 的尺寸（34px / 圆角 10），换掉的只是列表本身。
+   菜单 teleport 到 body 并 fixed 定位（left / top / min-width 由脚本按按钮 rect 算），
+   因为它原来的父容器 `.harness-settings` 是滚动容器，绝对定位会被裁。 */
+#app .workspace .harness-select-trigger {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid var(--sv-line);
+  border-radius: 10px;
+  background: var(--sv-surface);
+  color: var(--sv-ink);
+  font-family: var(--sv-font);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color .16s ease, border-color .16s ease;
+}
+#app .workspace .harness-select-trigger:hover { background: var(--sv-soft); }
+#app .workspace .harness-select-trigger.open { background: var(--sv-active); border-color: var(--sv-green); }
+#app .workspace .harness-select-trigger:focus-visible { outline: 2px solid var(--sv-green); outline-offset: 2px; }
+#app .workspace .harness-select-glyph { flex: none; color: var(--sv-green); }
+#app .workspace .harness-select-value { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+#app .workspace .harness-select-caret { flex: none; color: var(--sv-muted); transition: transform .16s ease; }
+#app .workspace .harness-select-caret.flip { transform: rotate(180deg); }
+
+/* 菜单在 body 下，选择器不能再依赖 #app .workspace —— 用类名本身当锚点。
+   宽度钳一下：min-width 由脚本给（等于按钮宽），最宽不超过面板那份 292px 的量级，
+   英文说明比中文长，给 260px 才不会把「界面是中文就答中文…」挤成四行。 */
+.harness-select-menu {
+  position: fixed;
+  z-index: 1300;
+  display: grid;
+  gap: 3px;
+  max-width: min(300px, 92vw);
+  padding: 6px;
+  border: 1px solid var(--sv-line);
+  border-radius: 14px;
+  background: var(--sv-surface);
+  box-shadow: 0 16px 36px var(--sv-shadow);
+}
+.harness-select-menu > button {
+  display: grid;
+  gap: 2px;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--sv-ink);
+  font-family: var(--sv-font);
+  text-align: left;
+  cursor: pointer;
+}
+.harness-select-menu > button:hover { background: var(--sv-soft); }
+.harness-select-menu > button.active { background: var(--sv-active); border-color: var(--sv-green); }
+.harness-select-menu > button:focus-visible { outline: 2px solid var(--sv-green); outline-offset: 1px; }
+.harness-select-menu .harness-select-name { font-size: 13px; font-weight: 600; }
+.harness-select-menu > button.active .harness-select-name { color: var(--sv-green); }
+.harness-select-menu .harness-select-hint { font-size: 10.5px; line-height: 1.5; color: var(--sv-muted); }
+
+
+/* Harness 头部：大圆角方图标 + 大号粗体标题 + 行内状态胶囊 ──────────────────
+   改之前的三处毛病（用户圈出来那一片）：
+     · 图标盒子是 44×52 —— 高度被内容撑成竖长方形，不是正方形；
+     · 标题 20px 但 font-weight: 400，读起来跟正文没区别；
+     · 状态胶囊被挤到标题下面一行，字号只有 10px，像一块补丁挂在角落。
+   现在按参考图合成一个整体：三者同一行、垂直居中，胶囊紧贴标题右侧。
+
+   宽度账（面板默认 380px，左右内边距 18px → 可用 344px）：
+     图标 52 + 间距 12 + 标题(22px ≈ 145) + 间距 10 + 胶囊(≈ 62) = 281
+     四个操作按钮 4×30 + 3×2 = 126 —— 加起来 407 装不进一行，
+     所以 header 用 flex-wrap：窄面板时按钮自动落到第二行并靠右，
+     面板拖到 ≥520px（容器查询）时两块回到同一行，标题再放大一档。
+
+   特异度要抬到 (1,3,0)（多加 .harness-panel 一层）：
+   visual-refresh.css 里有十几条同名的 `#app .workspace .harness-header` 规则，
+   平行特异度下靠源码顺序决胜，而那是「主题层」，不该跟这里的布局意图抢。 */
+#app .workspace .harness-panel .harness-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 15px 18px 12px;
+}
+#app .workspace .harness-panel .harness-heading {
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+#app .workspace .harness-panel .harness-mark {
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  border-radius: 17px;
+  border: 1px solid var(--sv-line);
+  background: var(--sv-active);
+  color: var(--sv-green);
+  box-shadow: none;
+}
+#app .workspace .harness-panel .harness-mark svg { width: 24px; height: 24px; }
+
+/* 标题与胶囊同一行：原来 .harness-heading-copy 是 grid 两行，把胶囊挤到了标题下方 */
+#app .workspace .harness-panel .harness-heading-copy { display: block; min-width: 0; }
+#app .workspace .harness-panel .harness-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+#app .workspace .harness-panel .harness-heading-copy strong {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--sv-green);
+  font-family: var(--sv-heading);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: .01em;
+  line-height: 1.15;
+}
+#app .workspace .harness-panel .harness-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  align-self: center;
+  margin-left: auto;   /* 独占第二行时靠右，与标题右端对齐 */
+  padding: 0;
+}
+#app .workspace .harness-panel .harness-actions button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
+#app .workspace .harness-panel .harness-actions button svg { width: 16px; height: 16px; }
+
+/* 窄面板（用户把面板拖到 ≤340px）：整体降一档，别只剩省略号 */
+@container harness (max-width: 340px) {
+  #app .workspace .harness-panel .harness-header { padding: 13px 13px 11px; gap: 8px 10px; }
+  #app .workspace .harness-panel .harness-heading { gap: 9px; }
+  #app .workspace .harness-panel .harness-mark { width: 42px; height: 42px; flex-basis: 42px; border-radius: 14px; }
+  #app .workspace .harness-panel .harness-mark svg { width: 20px; height: 20px; }
+  #app .workspace .harness-panel .harness-heading-copy strong { font-size: 18px; }
+  #app .workspace .harness-panel .harness-title-row { gap: 8px; }
+  #app .workspace .harness-panel .harness-actions button { width: 28px; height: 28px; border-radius: 8px; }
+  #app .workspace .harness-panel .harness-actions button svg { width: 14px; height: 14px; }
+}
+
+/* 面板拖到够宽（≥520px）：图标+标题 与 操作按钮 回到同一行，标题再放大一档 */
+@container harness (min-width: 520px) {
+  #app .workspace .harness-panel .harness-header { padding: 18px 20px 16px; gap: 12px 14px; }
+  #app .workspace .harness-panel .harness-mark { width: 56px; height: 56px; flex-basis: 56px; border-radius: 18px; }
+  #app .workspace .harness-panel .harness-mark svg { width: 26px; height: 26px; }
+  #app .workspace .harness-panel .harness-heading-copy strong { font-size: 26px; }
+}
+
+
+/* 顶部整条导航再收一档，右侧两个控件改成与导航栏同弧度的胶囊 ────────────────
+   两条要求：
+     ① 白色页头 + 导航栏整体再小一点；
+     ② 语言切换与 Harness 按钮的圆角要「和导航栏差不多」—— 导航栏是 999px 胶囊，
+        而这两个控件当时还是 8px 小圆角，放在一起像两套体系。
+
+   尺寸账（改前 → 改后，1440 宽实测）：
+     页头高度      62 → 54   （--sv-header，同时带动侧栏 top / 高度）
+     导航胶囊      43 → 36   （内边距 3 + 按钮 30 + 边框）
+     导航按钮      36 → 30   （字号 13 → 12.5，图标 15 → 14）
+     语言切换/按钮  32 → 30
+     Logo 方块     38×40 → 34×36（不缩会顶满 54px，上下只剩 4px）
+
+   后续（用户要求「logo 和标题名称加粗放大一点」）：54px 页头里又把 Logo 从 34×36
+   提到 40×42、标题从 16.5px/400 提到 19px/700 —— 上下仍各留 6px，不碰页头高度。
+
+   为什么用 min-width: 1101px 而不是 801px：
+   workspace-layout.css 上方还有一条 @media(max-width:1100px) 会把页头改成
+   两行（--sv-header: 118px）。801–1100 这一段两条规则会重叠，而本文件里
+   「后写的赢」—— 收到 54px 会把两行内容裁掉。所以这里只在单行布局的宽度区间生效。
+
+   英文比中文宽：单行页头在英文下需要 ~1247px 内容宽度（窗口 ~1290）。
+   但中文只需要 ~1090px，所以没有抬高这个阈值，而是另写了一条
+   @media (min-width:1101px) and (max-width:1289px) 的 :lang(en) 重排块。
+
+   特异度说明：#app .workspace .site-header 等与 visual-refresh.css 里的
+   最后一段 @media(min-width:801px) 完全同级，靠本文件后加载决胜，不需要 !important。 */
+/* 圆角与尺寸分两段写：
+     · 圆角是「形态」—— 与宽度无关，任何宽度下都该和导航栏一致，所以放在媒体查询外；
+     · 尺寸是「单行紧凑布局」的产物 —— 只在 ≥1101px 生效（≤1100 是两行页头，
+       高度由 --sv-header: 118px 决定，收成 54px 会把第二行的导航裁掉）。 */
+#app .workspace .locale-switch { border-radius: 999px; }
+#app .workspace .locale-option { border-radius: 999px; }
+#app .workspace .harness-toggle { border-radius: 999px; }
+/* User Guide 与 Harness 同一套外观（都是页头右侧的胶囊按钮），
+   但用描边而非实底，避免两个同等重量的钱色按钮并排时抢注意力。 */
+#app .workspace .guide-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 7px 10px;
+  border: 1px solid var(--sv-line);
+  border-radius: 999px;
+  background: var(--sv-surface);
+  color: var(--sv-green);
+  font-family: var(--sv-font);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color .16s ease, border-color .16s ease;
+}
+#app .workspace .guide-toggle:hover { background: var(--sv-active); border-color: var(--sv-focus); }
+#app .workspace .guide-toggle:focus-visible { outline: 2px solid var(--sv-green); outline-offset: 2px; }
+/* ≤560 时导航栏自己变成了 12px 圆角的三列网格（见上方 @media(max-width:560px)），
+   这时两个侧控件再保持胶囊就和导航栏不像一套了，跟着降到 12px。 */
+@media (max-width: 560px) {
+  #app .workspace .locale-switch,
+  #app .workspace .locale-option,
+  #app .workspace .harness-toggle,
+  #app .workspace .guide-toggle { border-radius: 12px; }
+}
+
+@media (min-width: 1101px) {
+  :root { --sv-header: 54px; }
+
+  #app .workspace .site-header {
+    height: var(--sv-header);
+    min-height: var(--sv-header);
+    padding-inline: 16px;
+    gap: 12px;
+    border-radius: 0 0 12px 12px;
+  }
+
+  /* Logo 与标题：原来 34×36 / 16.5px 在 54px 页头里显得太秀气，用户要求放大加粗一档。
+     42px 的图标在 54px 里仍有上下各 6px 余量，不会挤压导航胶囊。 */
+  #app .workspace .site-brand { min-width: 196px; gap: 9px; }
+  #app .workspace .brand-symbol { width: 40px; height: 42px; border-radius: 10px; }
+  #app .workspace .brand-symbol svg { width: 23px; height: 23px; }
+  #app .workspace .site-brand strong { font-size: 19px; line-height: 1.15; letter-spacing: .4px; }
+  #app .workspace .site-brand small { margin-top: 2px; font-size: 6.5px; letter-spacing: .7px; }
+
+  /* 导航胶囊：外圈仍是 999px，与右侧两个控件统一 */
+  #app .workspace .site-navigation { padding: 3px; gap: 2px; border-radius: 999px; }
+  #app .workspace .site-navigation button {
+    min-height: 30px;
+    padding: 5px 11px;
+    gap: 5px;
+    border-radius: 999px;
+    font-size: 12.5px;
+  }
+  #app .workspace .site-navigation button > svg { width: 14px; height: 14px; }
+
+  /* 语言切换：外圈胶囊，内部选项也是胶囊（导航栏里的按钮同样是 999px） */
+  #app .workspace .header-actions { gap: 7px; }
+  #app .workspace .locale-switch {
+    height: 30px;
+    padding: 3px;
+    border-radius: 999px;
+  }
+  #app .workspace .locale-option {
+    min-width: 25px;
+    min-height: 24px;
+    padding: 0 8px;
+    border-radius: 999px;
+    font-size: 11px;
+  }
+
+  /* Harness 按钮：同样改成胶囊，高度与语言切换对齐 */
+  #app .workspace .harness-toggle {
+    min-height: 30px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 11.5px;
+  }
+
+  /* User Guide 跟着收一档，两个胶囊高度对齐 */
+  #app .workspace .guide-toggle {
+    min-height: 30px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 11.5px;
+  }
+}
+
+
+/* 左侧栏标题：统一成一套字号 ────────────────────────────────────────────────
+   改之前侧栏里有两个「面板级」标题，但字号不一样：
+     · .sidebar-heading .brand-title（GWAS 结果 / 已有数据集 / 历史标注库）
+         → 18px / weight 600 / var(--sv-font)
+     · .sidebar-section-title（模型库 / 批次 / 数据集 / 样本 / 样本 341/341）
+         → 16px / weight 650 / var(--sv-heading)
+   模型工作台侧栏没有 .sidebar-heading，它最上面那个标题就是 .sidebar-section-title，
+   于是同一个位置（侧栏顶部）在模型页是 16px、在其它页是 18px，来回切页面会明显跳一下。
+
+   现在两档都收到 16px / 650 / var(--sv-heading)，字形、字重、行高全部对齐，
+   「模型库 124/124」与「GWAS 结果」读起来就是同一级标题。
+   层级靠别的手段保留，不靠字号：
+     · 面板级标题有图标块 + 下方分隔线（.brand-mark / .sidebar-heading 的 border-bottom）
+     · 分组标签有 .sidebar-divider 上方的细线
+
+   特异度：视觉层（visual-refresh.css:116/141/776）是 (1,2,0)，
+   这里用 #app .workspace .sidebar .xxx = (1,3,0)，不用 !important 也能压过，
+   也不会误伤侧栏以外的同名类。 */
+#app .workspace .sidebar .sidebar-heading .brand-title,
+#app .workspace .sidebar .sidebar-section-title {
+  font-family: var(--sv-heading);
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.5;
+  letter-spacing: .01em;
+  text-transform: none;
+}
+
+/* 「工作空间」这类分隔线下方的小组标签：明确低一级，但 12px 太小、和 16px 并排像
+   两套字号，收到 13px —— 差距看得见，但不会显得是不同系统。 */
+#app .workspace .sidebar .sidebar-content > .sidebar-divider + .sidebar-section-title {
+  margin: 0 0 6px;
+  padding: 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: 0;
+  color: var(--sv-muted);
+}
+
+/* 计数徽章跟着标题走：标题 16px 时 11px 偏小，12px 更成比例（仍明显小于标题） */
+#app .workspace .sidebar .count {
+  font-family: var(--sv-font);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* 窄屏（≤900px）侧栏横向铺开，标题本来就该紧凑：保持 16px 不缩小，
+   只把间距收掉一点，避免与相邻卡片挤在一起。 */
+@media (max-width: 900px) {
+  #app .workspace .sidebar .sidebar-heading { min-height: 64px; padding: 14px 16px; }
+  #app .workspace .sidebar .sidebar-section-title { margin-bottom: 12px; }
+}
+
+
+/* 两处装饰插图换成本项目的两张水彩原画 ───────────────────────────────────────
+   素材（用户给的 1152×768 原图，已裁掉透明边距后落到 public/）：
+     botanical-seeds.png  875×544  ratio 1.61  一排五粒种子（横向）
+     botanical-gourd.png  707×709  ratio 1.00  苦瓜藤结果（方形）
+   两张都是 8 位 RGBA 透明底，不需要 mix-blend-mode 去白底。
+
+   落点变了：种子图原先贴在页标题横幅上，那条横幅已按需求删除，
+   所以改挂到「详细信息」的权重指标卡（`.metric-board`）上 —— 现在它才是详情页的第一块。
+
+   为什么不能沿用旧参数：
+   `botanical-studio.png` 是 2172×724 的超宽长条，靠 `auto 285px` 就能横铺右半区。
+   种子图宽高比只有 1.61，按同样高度缩放后宽度不足 340px —— 直接套原参数会变成
+   一张「缩小贴纸」。所以：
+     · 不做出血，按高度 62% 缩放（卡片比原横幅矮），贴右并保持安全边距；
+     · 左侧必须渐隐（mask），否则会看到一条竖向硬切边。
+
+   卡片是 inline-size 尺寸容器：
+   装饰图该不该出现取决于「卡片自己有多宽」，不是视口宽度 ——
+   侧栏可收起、Harness 面板可展开，同一视口下卡片能差 380px，媒体查询看不到。
+   容器查询对自身伪元素生效（已验证：1041px 显示、591px 隐藏）。 */
+#app .workspace .metric-board { container-type: inline-size; position: relative; }
+#app .workspace .canvas-empty { container-type: inline-size; }
+
+#app .workspace .metric-board::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image: url('/botanical-seeds.png');
+  background-position: right 10px center;
+  background-size: auto 62%;
+  background-repeat: no-repeat;
+  opacity: .22;
+  pointer-events: none;
+  mask-image: linear-gradient(to right, transparent 22%, rgba(0, 0, 0, .38) 55%, #000 88%);
+  -webkit-mask-image: linear-gradient(to right, transparent 22%, rgba(0, 0, 0, .38) 55%, #000 88%);
+}
+
+/* 标定页空状态（「选择图片文件夹」）：方形藤蔓贴右下，左侧渐隐 ——
+   那一片是居中的大标题和两行说明，插图不能压到文字上。 */
+#app .workspace .canvas-empty::after {
+  background-image: url('/botanical-gourd.png');
+  background-position: right 10px bottom -14px;
+  background-size: auto 92%;
+  opacity: .3;
+  mask-image: linear-gradient(to right, transparent 26%, rgba(0, 0, 0, .42) 60%, #000 92%);
+  -webkit-mask-image: linear-gradient(to right, transparent 26%, rgba(0, 0, 0, .42) 60%, #000 92%);
+}
+
+/* 表型测量页的预测结果占位框：也用同一张葫芦图。
+   原来是 botanical-studio.png（2172×724 的横条），靠 auto 100% 在右下角铺开；
+   换方形图（707×709）后，按高度缩会在窄框里横向撑满、把居中的文字压住
+   （实测 Harness 展开时这个框只有 271px 宽，而高度 340px —— 方形图就是 340px 宽）。
+   所以这里必须按容器宽度收放，不能像原来那样只按高度。 */
+#app .workspace .gallery-placeholder { container-type: inline-size; }
+
+#app .workspace .gallery-placeholder::before {
+  background-image: url('/botanical-gourd.png');
+  background-position: right 6px bottom -12px;
+  background-size: auto 88%;
+  opacity: .3;
+  /* 左侧渐隐：文字是居中的，不渐隐会看到一条竖向硬切边 */
+  mask-image: linear-gradient(to right, transparent 40%, rgba(0, 0, 0, .45) 68%, #000 96%);
+  -webkit-mask-image: linear-gradient(to right, transparent 40%, rgba(0, 0, 0, .45) 68%, #000 96%);
+}
+
+/* 窄框（侧栏收起 + Harness 展开时常见）：方形图会占满整个宽度，
+   缩到 60% 并进一步压淡，让它只当底纹。阈值按「框自身宽度」判断 ——
+   这个框的宽度取决于侧栏与 Harness 的去留，视口宽度看不出来。 */
+@container (max-width: 520px) {
+  #app .workspace .gallery-placeholder::before { background-size: auto 60%; background-position: right 4px bottom -8px; opacity: .22; }
+}
+
+/* 再窄就整块关掉。实测 262×340 的框里，文字（居中，最宽 246px）会和图的可视区
+   （蒙版 40% 之后才开始显现）直接叠在一起 —— 那种尺寸下插图只剩噪点，不如不要。 */
+@container (max-width: 420px) {
+  #app .workspace .gallery-placeholder::before { background-image: none; }
+}
+
+/* 卡片变窄：种子图会糊到类名 / 表格后面，整块关掉比缩成一条碎片好。 */
+@container (max-width: 820px) {
+  #app .workspace .metric-board::before { background-image: none; }
+}
+
+/* 空状态变窄：方形图等比缩一档，仍留在右下角当底纹。 */
+@container (max-width: 760px) {
+  #app .workspace .canvas-empty::after { background-size: auto 62%; background-position: right 6px bottom -8px; opacity: .2; }
+}
+
+
+/* 模型库二级菜单：两个文件夹（完整模型 / 单类上限）─────────────────────────
+   为什么需要它：模型库里 A0 的 19 个独立单类模型和 A1—A4 的联合权重混在一起时，
+   19 条对照用的模型占掉一半以上列表，而它们和「拿来用」的权重用途完全不同。
+
+   做成侧栏内的分段控件（不是导航栏的二级菜单）：
+   筛选的是同一批数据的视图，不换页面，所以不该跳转、也不该出现在顶部导航里。
+
+   视觉：外圈是 999px 胶囊（与导航栏、语言切换同一套），内部分段也是胶囊。
+   选中段用 --sv-active 底 + --sv-green 字，与侧栏里其它选中态一致。 */
+#app .workspace .model-folders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  margin: 0 6px 10px;
+  padding: 3px;
+  border: 1px solid var(--sv-line);
+  border-radius: 999px;
+  background: var(--sv-soft);
+}
+#app .workspace .model-folders button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 26px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sv-muted);
+  font-family: var(--sv-font);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color .16s ease, color .16s ease;
+}
+#app .workspace .model-folders button:hover:not(.active) { background: var(--sv-surface); color: var(--sv-green); }
+#app .workspace .model-folders button.active { background: var(--sv-active); color: var(--sv-green); }
+#app .workspace .model-folders button:focus-visible { outline: 2px solid var(--sv-green); outline-offset: 1px; }
+#app .workspace .model-folders button > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 计数跟着分段走：11.5px 的标签旁边用 10px 等宽数字，不会把「单类上限」挤掉 */
+#app .workspace .model-folders button > em {
+  flex: none;
+  color: var(--sv-muted);
+  font-size: 10px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  opacity: .8;
+}
+#app .workspace .model-folders button.active > em { color: var(--sv-green); opacity: 1; }
+
+/* 训练页侧栏顶部的「模型库 / 过程目录」切换。
+   和上面的 .model-folders 是同一套分段控件语言，但层级更高 —— 它换的是整个侧栏的内容，
+   而 .model-folders 只换模型库内部的分类。所以这里用方角（不是胶囊），视觉上更"上位"。
+   它是 aside 的直接子元素（不属于下面任何一个分支，否则切过去就消失了），
+   所以要自己给内边距：侧栏的 padding 在 .sidebar-content / 各 Library 自己身上。 */
+#app .workspace .side-view-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  flex: none;
+  margin: 14px 12px 0;
+  padding: 3px;
+  border: 1px solid var(--sv-line);
+  border-radius: 9px;
+  background: var(--sv-soft);
+}
+#app .workspace .side-view-switch button {
+  min-width: 0;
+  min-height: 26px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sv-muted);
+  font-family: var(--sv-font);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color .16s ease, color .16s ease;
+}
+#app .workspace .side-view-switch button:hover:not(.active) { background: var(--sv-surface); color: var(--sv-green); }
+#app .workspace .side-view-switch button.active { background: var(--sv-active); color: var(--sv-green); }
+#app .workspace .side-view-switch button:focus-visible { outline: 2px solid var(--sv-green); outline-offset: 1px; }
+
+
+/* 表型测量页右上角的装饰图（「基础参数 imgsz / nc」那一块背后）也换成种子图 ─────────
+   原来是 botanical-studio.png（2172×724 的横条）配 `auto 230px`：
+   伪元素盒子只有 420×150，230px 高等于上下各裁掉 40px —— 横条这样裁看不出问题。
+
+   换成 875×544 的种子图（宽高比 1.61）后，同样 `auto 230px` 会得到 370×230，
+   上下被裁掉 80px，而五粒种子铺在画布中段，两端会被切掉。
+   所以改成按高度 100%（约 241×150）正好贴合盒子高度，一粒都不切。
+
+   渐隐只做「贴边软化」：如果像原来那样把左侧一路渐隐到 50%，
+   五粒种子里最左那两粒会淡到看不见。这里 6% 开始柔和、34% 就到半强度、78% 全实，
+   既没有硬切边，也能看清整排。
+
+   特异度：#app .workspace .prediction-workbench::before 与 visual-refresh.css:311 同级，
+   本文件后加载即可覆盖，不需要 !important。 */
+#app .workspace .prediction-workbench::before {
+  background-image: url('/botanical-seeds.png');
+  background-position: right 4px center;
+  background-size: auto 100%;
+  opacity: .36;
+  filter: none;
+  mask-image: linear-gradient(to right, transparent 6%, rgba(0, 0, 0, .5) 34%, #000 78%);
+  -webkit-mask-image: linear-gradient(to right, transparent 6%, rgba(0, 0, 0, .5) 34%, #000 78%);
+}
+
+/* 窄屏时这一块会和标题、参数框挤在一起，缩一档并压淡 */
+@media (max-width: 900px) {
+  #app .workspace .prediction-workbench::before { background-size: auto 92%; opacity: .3; }
+}
+
+/* ── 深色实心按钮的禁用态：必须保住白字 ────────────────────────────────────
+   用户截图：SeedShelf「开始上传」（未扫描时禁用）在绿底上写了一行几乎看不见的
+   深灰绿字。原因不在组件，而是被主题层的一条全局规则盖掉了：
+
+     visual-refresh.css:349
+     #app .workspace :is(button,input,select,textarea):disabled { color: var(--sv-disabled-ink) }
+
+   它特异度是 (1,2,1)，而组件里 `.shelf-primary:disabled` 加上 scoped 属性选择器
+   也只有 (0,3,0) —— ID 选择器赢。于是「禁用就统一变深灰字」这条意图，
+   连**深色填充**的按钮也一起套上了，白字被改成深灰绿，等于看不见。
+
+   处理：只把填充压成一档灰绿（仍然一眼看出是绿色、不可点），字保持白色。
+   不去改 visual-refresh.css 那条全局规则 —— 输入框、次级按钮、图标按钮都靠它变灰，
+   挪走会把别处的禁用态一起改花。 */
+#app .workspace .shelf-primary:disabled {
+  opacity: 1;
+  border-color: transparent;
+  background: oklch(48% .022 145);
+  color: var(--sv-surface);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* ── 提示横幅（.app-notice）─────────────────────────────────────────────
+   App.vue 的 `notification` 以前只赋值不渲染，所有提示都被静默吞掉。
+   现在显示在主内容顶部，8 秒后自动收起。
+   颜色用已有的 --sv-* 令牌，不新定义变量（本文件约定不声明 design token）。 */
+#app .workspace .main-content > .app-notice {
+  margin: 8px 12px 0;
+  padding: 9px 13px;
+  border: 1px solid oklch(84% .055 140);
+  border-radius: 10px;
+  background: oklch(97% .018 140);
+  color: oklch(38% .05 145);
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}

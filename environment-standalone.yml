@@ -1,0 +1,22 @@
+# 由 tools/make-standalone.mjs 生成。Python 环境不随包拷贝（conda 环境有绝对路径依赖），
+# 请用它重建：conda env create -f environment-standalone.yml
+#
+# 本机实测版本（yolo 环境）：python 3.11 / torch 2.5.0+cu118 / ultralytics 8.3.163
+# 注意：ultralytics 在本机是**本地源码安装**（D:\deeplearning\deeplearning\ultralytics-8.3.163），
+# 那份源码树里有 3.4 GB 示例数据集与训练产物，与本项目无关。
+# 所以这里按 PyPI 版写 —— 对方装了 PyPI 版即可，不必拷那份源码树。
+name: seeds-standalone
+channels: [conda-forge, defaults]
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      - torch==2.5.0
+      - torchvision
+      - ultralytics==8.3.163
+      - opencv-python
+      - numpy
+      - scipy
+      - pandas
+      - matplotlib
+      - pyyaml

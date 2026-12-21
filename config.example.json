@@ -1,0 +1,35 @@
+{
+  "// 说明": "把这个文件复制成 config.json 再按实际情况修改。config.json 不会被 git 跟踪。",
+  "// dataRoot": "数据根目录。填这台机器上真实存在的绝对路径（推荐），或相对本文件的路径。里面应有 data/ 与 .opencode/ 等目录。自包含包里通常是 workspace。",
+  "// python": "训练 / 预测 / 评估 / 测量 / GWAS 共用的 Python 解释器，需装好 ultralytics 与 torch。**留空 = 自动探测**（依次找本机 conda 的 envs/yolo、各 conda 基础环境、PATH 上的 python）；探测不到时 /api/environment 会标红。不要照抄别人的 conda 路径 —— 换台机器必然指不到。",
+  "// port": "服务端口。被占用时启动器会自动往后找空闲端口。",
+  "// host": "保持 127.0.0.1。接口层只接受本机同源请求（localOrigin 守卫），改成 0.0.0.0 也不会对外开放。",
+  "dataRoot": "workspace",
+  "python": "",
+  "port": 5178,
+  "host": "127.0.0.1",
+  "// pythonPaths": "可选。个别场景需要不同解释器时单独指定，未填则沿用上面的 python。",
+  "pythonPaths": {
+    "train": "",
+    "predict": "",
+    "test": "",
+    "measure": "",
+    "gwas": ""
+  },
+  "// harness": "右侧 Harness 助手。provider 现在只支持 deepseek-official（官方 API Key）——桌面账号（免 Key）路由已于 2026-12-03 下线。",
+  "// harness.apiKey": "必填：你自己的 DeepSeek API Key（sk-… 开头）。也可用环境变量 DEEPSEEK_API_KEY（优先级更高）。面板齿轮里也能临时填，但只存当前浏览器。",
+  "// harness.home": "可选。DeepSeek Harness 桌面端的安装根目录，默认自动在 LOCALAPPDATA 下找。",
+  "harness": {
+    "provider": "deepseek-official",
+    "model": "deepseek-flash",
+    "reasoningEffort": "high",
+    "apiKey": "",
+    "home": ""
+  },
+  "// seedshelf": "SeedShelf（种子标本架）接入。origin 是它的源地址；标定页下拉菜单第 4 项「种子标本架」用它。",
+  "// seedshelf 认证": "上传与下载都走上游的匿名接口（/uploads/* 与 /public/*），**不需要账号**，所以这里没有 username/password。",
+  "seedshelf": {
+    "origin": "https://seedrbs.smarttwig.cn",
+    "timeoutMs": 30000
+  }
+}

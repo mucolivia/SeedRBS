@@ -1,0 +1,1058 @@
+/* Botanical Studio · researched visual redesign · source business logic retained
+ * References: Anthropic frontend-design, UI/UX Pro Max, Tremor form compositions
+ * Hallmark · research workspace · botanical natural · pre-emit critique P4 H5 E4 S5 R4 V5
+ */
+/* 中文字体已子集化：只保留项目用到的 1154 个汉字 + GB2312 全量兜底（共 6875 字）。
+ *   SourceHanSansSC-VF.ttf  34.4 MB  →  SourceHanSansSC-subset.woff2  3.00 MB
+ * 保留 wght 轴（200–900）与 OpenType 布局特性，标题的 500/650/700 才能区分开。
+ * 重新生成：tools/subset-fonts.py（字符集来源见 tools/collect-font-chars.py）。
+ *
+ * 已删除两个零使用的字体（共 83 MB，进安装包之前必须减掉）：
+ *   · SourceHanSerifSC-VF.ttf 57 MB —— 字体栈里写了 'Source Han Serif SC'，
+ *     但全项目没有对应的 @font-face，浏览器根本没请求过它；
+ *   · LXGWWenKai-Regular.ttf 25 MB —— 有 @font-face，但没有任何元素用到它。 */
+@font-face {
+  font-family: 'Source Han Sans SC';
+  src: url('/fonts/SourceHanSansSC-subset.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/InterVariable.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  --sv-paper: oklch(97.8% .005 90);
+  --sv-surface: oklch(99.7% .003 100);
+  --sv-side: oklch(96% .007 140);
+  --sv-soft: oklch(97% .004 120);
+  --sv-active: oklch(92.5% .019 153);
+  --sv-green: oklch(38% .065 153);
+  --sv-green-hover: oklch(31% .055 153);
+  --sv-ink: oklch(29% .032 145);
+  --sv-muted: oklch(47% .012 145);
+  --sv-line: oklch(88.8% .008 130);
+  --sv-line-soft: oklch(93% .005 115);
+  --sv-gold: oklch(51% .095 77);
+  --sv-sand: oklch(95.5% .032 85);
+  --sv-wheat: oklch(51% .095 77);
+  --sv-wheat-soft: oklch(96.2% .027 85);
+  --sv-clay: oklch(49% .10 39);
+  --sv-clay-soft: oklch(96% .018 45);
+  --sv-blue: oklch(45% .065 245);
+  --sv-blue-soft: oklch(96% .014 235);
+  --sv-teal: oklch(43% .066 180);
+  --sv-teal-soft: oklch(96% .017 170);
+  --sv-disabled-bg: oklch(94% .004 120);
+  --sv-disabled-ink: oklch(44% .010 135);
+  --sv-backdrop-wash: oklch(97.2% .012 105 / .22);
+  --sv-error: oklch(47% .13 30);
+  --sv-error-bg: oklch(97% .014 30);
+  --sv-shadow: oklch(28% .025 140 / .055);
+  --sv-card-shadow: 0 3px 16px var(--sv-shadow);
+  --sv-focus: oklch(51% .1 150);
+  /* Use the platform's default UI font for the workbench. The homepage keeps
+   * its separate branded display face. */
+  --sv-font: 'Inter','Source Han Sans SC','Microsoft YaHei','PingFang SC',sans-serif;
+  --sv-heading: 'Source Han Sans SC','Microsoft YaHei','PingFang SC',sans-serif;
+  --sv-mono: 'Cascadia Code',Consolas,monospace;
+  --sv-header: 72px;
+  --sv-radius: 16px;
+  --forest: var(--sv-green); --dark: var(--sv-ink); --ink: var(--sv-ink);
+  --muted: var(--sv-muted); --gold: var(--sv-gold); --line: var(--sv-line);
+  --paper: var(--sv-paper); --glass-line: var(--sv-line);
+  --glass: var(--sv-surface); --glass-strong: var(--sv-surface);
+  --mono: var(--sv-mono); --control-radius: 9px;
+  font-family: var(--sv-font); font-size: 15px; color: var(--sv-ink); background: var(--sv-paper);
+}
+html,body { overflow-x: clip; }
+body { background: var(--sv-paper); }
+::selection { background: var(--sv-active); color: var(--sv-green); }
+#app .workspace { --sidebar-width: 278px; grid-template-columns: var(--sidebar-width) minmax(0,1fr); grid-template-rows: var(--sv-header) 1fr; background: var(--sv-paper); }
+#app .workspace.harness-open { grid-template-columns: var(--sidebar-width) minmax(0,1fr) var(--harness-width,380px); }
+
+/* One clear, calm navigation line. */
+#app .workspace .site-header { height: var(--sv-header); min-height: var(--sv-header); padding: 0 24px; gap: 18px; background: var(--sv-surface); border-bottom: 1px solid var(--sv-line); }
+#app .workspace .site-brand { gap: 10px; min-width: 222px; }
+#app .workspace .brand-symbol { width: 44px; height: 46px; border-radius: 12px; background: var(--sv-green); color: var(--sv-surface); border: 0; }
+#app .workspace .brand-symbol:has(img) { border-radius: 0; background: transparent; }
+#app .workspace .brand-symbol img { display: block; width: 100%; height: 100%; object-fit: contain; }
+#app .workspace .brand-symbol svg { width: 25px; height: 25px; }
+#app .workspace .site-brand strong { color: var(--sv-green); font-size: 20px; font-weight: 650; letter-spacing: 1px; line-height: 1.4; }
+#app .workspace .site-brand small { display: block; color: var(--sv-muted); font-size: 8px; letter-spacing: 1.1px; margin-top: 6px; }
+#app .workspace .site-navigation { display: flex; flex: 0 1 auto; align-items: center; gap: 2px; margin: 0; padding: 0; background: transparent; border: 0; border-radius: 0; }
+#app .workspace .site-navigation button { min-height: 36px; padding: 8px 11px; gap: 7px; color: var(--sv-muted); background: transparent; font-size: 13px; font-weight: 500; white-space: nowrap; border-radius: 8px; box-shadow: none; }
+#app .workspace .site-navigation button.active { color: var(--sv-green); background: var(--sv-active); font-weight: 650; box-shadow: none; }
+#app .workspace .site-navigation button:hover:not(:disabled) { color: var(--sv-green); background: var(--sv-soft); }
+#app .workspace .site-navigation button.active:hover { background: var(--sv-active); color: var(--sv-green); }
+#app .workspace .site-navigation { position: relative; isolation: isolate; padding: 5px; gap: 3px; border: 1px solid var(--sv-line-soft); border-radius: 15px; background: var(--sv-soft); --nav-active-fill: var(--sv-green); --nav-active-ink: var(--sv-surface); }
+#app .workspace .site-navigation button { border-radius: 10px; }
+#app .workspace .site-navigation button.active { background: var(--sv-green); }
+#app .workspace .site-navigation button:not(.active):hover { background: var(--sv-surface); }
+#app .workspace .site-header { border-radius: 0 0 18px 18px; box-shadow: var(--sv-card-shadow); }
+
+#app .workspace .site-navigation .nav-slot { position: relative; z-index: 1; }
+#app .workspace .site-navigation .nav-active-indicator { position: absolute; top: 0; left: 0; z-index: 0; background: var(--nav-active-fill,var(--sv-active)); border-radius: 999px; transform-origin: top left; pointer-events: none; transition: background-color 180ms ease-out; }
+#app .workspace .site-navigation button.active { color: var(--nav-active-ink,var(--sv-green)); }
+#app .workspace .site-navigation button.active { border-radius: 999px; }
+/* Selection owns its fill; it must not depend on a separately positioned indicator. */
+#app .workspace .site-navigation button.active,
+#app .workspace .site-navigation button.active:hover,
+#app .workspace .site-navigation button.active:focus-visible,
+#app .workspace .site-navigation button.active:active { background: var(--nav-active-fill,var(--sv-green)); color: var(--nav-active-ink,var(--sv-surface)); }
+#app .workspace .site-navigation button { transition: background-color 140ms ease-out; }
+#app .workspace .header-actions { margin-left: auto; gap: 8px; }
+#app .workspace .harness-toggle { min-height: 34px; padding: 7px 10px; border: 1px solid var(--sv-line); border-radius: 8px; background: var(--sv-surface); color: var(--sv-green); font-size: 12px; }
+#app .workspace .harness-toggle.active { background: var(--sv-active); border-color: var(--sv-focus); }
+#app .workspace .locale-switch { height: 34px; border-radius: 8px; background: var(--sv-soft); border-color: var(--sv-line); }
+#app .workspace .locale-option { min-width: 29px; border-radius: 6px; font-size: 12px; color: var(--sv-muted); }
+#app .workspace .locale-option.active { color: var(--sv-green); background: var(--sv-active); box-shadow: none; }
+
+/* A green-tinted resource library, visibly distinct from the main workspace. */
+#app .workspace .sidebar { width: auto; position: sticky; top: var(--sv-header); height: calc(100dvh - var(--sv-header)); max-height: calc(100dvh - var(--sv-header)); min-height: 0; background: var(--sv-side); border-right: 1px solid var(--sv-line); backdrop-filter: none; }
+#app .workspace .sidebar-content { padding: 28px 16px 22px; }
+#app .workspace .sidebar-section-title { color: var(--sv-green); font-size: 16px; font-weight: 650; padding: 0 10px; margin-bottom: 19px; letter-spacing: 0; text-transform: none; }
+#app .workspace .count { background: var(--sv-surface); border: 1px solid var(--sv-line); color: var(--sv-muted); font-size: 11px; border-radius: 20px; padding: 3px 8px; }
+#app .workspace .search-box { height: 43px; min-height: 43px; margin: 0 6px 15px; padding: 0 12px; border-radius: 9px; background: var(--sv-surface); border: 1px solid var(--sv-line); color: var(--sv-muted); }
+#app .workspace .search-box input { font-size: 13px; color: var(--sv-ink); }
+#app .workspace .search-box input::placeholder { color: var(--sv-muted); }
+#app .workspace .search-box:focus-within { outline: 2px solid var(--sv-focus); outline-offset: 2px; border-color: var(--sv-line); }
+#app .workspace .model-filters { margin: 0 7px 18px; padding: 5px 3px; background: transparent; border: 0; }
+#app .workspace .model-filters summary { min-height: 26px; font-size: 12px; font-weight: 500; color: var(--sv-muted); }
+#app .workspace .filter-group legend { font-size: 12px; color: var(--sv-muted); }
+#app .workspace :is(.filter-options button,.filter-actions button) { min-height: 30px; border-color: var(--sv-line); border-radius: 6px; background: var(--sv-surface); color: var(--sv-muted); font-size: 11px; }
+#app .workspace :is(.filter-options button.active,.filter-actions button.active) { color: var(--sv-surface); background: var(--sv-green); border-color: var(--sv-green); }
+#app .workspace .model-list { gap: 4px; }
+#app .workspace .model-item { min-height: 70px; padding: 9px 11px; gap: 10px; border-radius: 14px; border: 1px solid transparent; }
+#app .workspace .model-item:hover { background: var(--sv-soft); }
+#app .workspace .model-item.selected { background: var(--sv-surface); border-color: var(--sv-line); border-radius: 20px; box-shadow: var(--sv-card-shadow); }
+#app .workspace .model-icon { width: 34px; height: 36px; flex: 0 0 34px; border-radius: 11px; background: var(--sv-soft); color: var(--sv-muted); border: 1px solid var(--sv-line); }
+#app .workspace .selected .model-icon { background: var(--sv-active); border-color: var(--sv-line); color: var(--sv-green); }
+#app .workspace .model-copy { gap: 7px; }
+#app .workspace .model-copy strong { color: var(--sv-ink); font-family: var(--sv-font); font-size: 14px; font-weight: 700; line-height: 1.55; letter-spacing: 0; }
+#app .workspace .model-copy small { color: var(--sv-muted); font-size: 11px; line-height: 1.7; white-space: normal; overflow: visible; text-overflow: clip; }
+#app .workspace .selected-indicator { left: auto; right: 10px; top: 17px; bottom: auto; height: 5px; width: 5px; border-radius: 50%; background: var(--sv-green); }
+#app .workspace .sidebar-divider { margin: 26px 10px 24px; border-color: var(--sv-line); }
+#app .workspace .sidebar-info { color: var(--sv-muted); font-size: 12px; padding-inline: 10px; height: 35px; }
+#app .workspace .sidebar-heading { height: auto; min-height: 108px; padding: 26px 22px; gap: 12px; border-color: var(--sv-line); }
+#app .workspace .sidebar-heading .brand-mark { width: 40px; height: 42px; border-radius: 12px; color: var(--sv-green); background: var(--sv-surface); border: 1px solid var(--sv-line); }
+#app .workspace .sidebar-heading .brand-title { font-family: var(--sv-font); color: var(--sv-green); font-size: 18px; font-weight: 600; }
+#app .workspace .sidebar-heading .brand-subtitle { font-size: 9px; letter-spacing: 1px; color: var(--sv-muted); margin-top: 8px; }
+/* 数据集卡片：与模型卡（.model-item）同一套卡片语言 ——
+   同一个 1px 描边 + 14px 圆角、同样的软绿悬浮底、同样的「图标方块 + 两行文案」排版。
+   之前这里是 11px 圆角、透明底的扁平行，和模型卡并排看是两套排版（用户 2026-11-14 指出）。 */
+#app .workspace .sidebar .dataset-row { display: block; padding: 11px 11px 9px; border: 1px solid var(--sv-line); border-radius: 14px; background: var(--sv-surface); transition: background-color 160ms ease; }
+#app .workspace .sidebar .dataset-row + .dataset-row { margin-top: 8px; }
+#app .workspace .sidebar .dataset-row:hover { background: var(--sv-soft); }
+#app .workspace .sidebar .dataset-row-head { display: flex; align-items: flex-start; gap: 9px; }
+#app .workspace .sidebar .dataset-toggle { height: 36px; color: var(--sv-muted); }
+#app .workspace .sidebar .dataset-icon { display: grid; place-items: center; width: 34px; height: 36px; flex: 0 0 34px; border: 1px solid var(--sv-line); border-radius: 11px; background: var(--sv-soft); color: var(--sv-muted); }
+#app .workspace .sidebar .dataset-row:hover .dataset-icon { background: var(--sv-surface); color: var(--sv-green); }
+#app .workspace .sidebar .dataset-name { padding: 0; gap: 3px; font-size: 13px; }
+#app .workspace .sidebar .dataset-name strong { color: var(--sv-ink); font-family: var(--sv-font); font-size: 13px; font-weight: 700; line-height: 1.6; }
+#app .workspace .sidebar .dataset-name small { color: var(--sv-muted); font-size: 11px; line-height: 1.7; white-space: normal; overflow: visible; text-overflow: clip; }
+#app .workspace .sidebar .dataset-actions { padding: 8px 0 0; gap: 5px; }
+#app .workspace .sidebar .dataset-crops em { background: var(--sv-active); color: var(--sv-green); font-size: 10px; }
+#app .workspace :is(.crop-folder,.gwas-run) { border-color: var(--sv-line); border-radius: 11px; }
+#app .workspace :is(.dataset-row.active,.crop-head:hover) { background: var(--sv-surface); }
+#app .workspace .crop-head { font-size: 14px; color: var(--sv-green); }
+#app .workspace :is(.dataset-note,.crop-image,.library-hint,.run-note) { font-size: 12px; color: var(--sv-muted); }
+#app .workspace :is(.dataset-action,.crop-count) { background: var(--sv-surface); color: var(--sv-green); border-color: var(--sv-line); border-radius: 9px; font-size: 11px; }
+/* 悬浮 / 危删色必须在全局层写：scoped 的 `.dataset-action.danger` 只有 (0,3,0)，
+   压不过上面那条 (1,2,0) 的绿色，危删按钮会一直是绿的。 */
+#app .workspace .sidebar .dataset-action:hover:not(:disabled) { background: var(--sv-soft); }
+#app .workspace .sidebar .dataset-action.danger { color: var(--sv-gold); }
+#app .workspace .sidebar .dataset-action.danger:hover:not(:disabled) { background: var(--sv-sand); }
+
+/* A botanical title plate, followed by six independent information surfaces. */
+#app .workspace .main-content { min-width: 0; padding: 32px 36px 30px; background: var(--sv-paper); }
+#app .workspace :is(.page-content,.page-content.annotation-page-content) { max-width: 1340px; width: 100%; margin: 0 auto; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; backdrop-filter: none; }
+#app .workspace .page-heading { position: relative; min-height: 194px; margin: 0 0 24px; padding: 32px 34px; display: flex; align-items: center; gap: 24px; border: 1px solid var(--sv-line); border-radius: 19px; background: var(--sv-soft) url('/botanical-studio.png') right center / auto 285px no-repeat; overflow: hidden; }
+#app .workspace .page-heading-copy { position: relative; z-index: 1; max-width: 60%; }
+#app .workspace .page-heading { background-image: none; }
+#app .workspace .page-heading-copy { position: relative; z-index: 1; }
+#app .workspace .page-heading::before { content: ''; position: absolute; inset: -8px; background-image: url('/botanical-studio.png'); background-position: inherit; background-size: inherit; background-repeat: no-repeat; opacity: .12; filter: blur(2.5px) saturate(.72); mask-image: linear-gradient(to right,transparent 20%,rgba(0,0,0,.28) 47%,#000 76%); pointer-events: none; }
+#app .workspace .breadcrumb { font-size: 11px; color: var(--sv-muted); letter-spacing: 1.4px; line-height: 1.8; font-weight: 500; }
+#app .workspace .heading-row { margin-top: 16px; }
+#app .workspace .title-line { gap: 12px; }
+#app .workspace .title-line h1 { color: var(--sv-green); font-family: var(--sv-heading); font-size: 36px; font-weight: 500; font-style: normal; line-height: 1.5; letter-spacing: .3px; overflow-wrap: anywhere; }
+#app .workspace .status-badge { font-size: 11px; color: var(--sv-green); background: var(--sv-surface); border: 1px solid var(--sv-line); border-radius: 6px; font-weight: 500; padding: 5px 8px; }
+#app .workspace .status-badge.pending { background: var(--sv-sand); color: var(--sv-gold); }
+/* Keep the title plate free of the optional three-image sample preview. */
+#app .workspace .page-heading > .specimen-strip { display: none; }
+#app .workspace .checkpoint-facts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin: 0 0 32px; padding: 0; border: 0; border-radius: 0; background: transparent; }
+#app .workspace .checkpoint-facts>div { min-width: 0; padding: 20px 23px; gap: 11px; background: var(--sv-surface); border: 1px solid var(--sv-line); border-radius: 12px; box-shadow: var(--sv-card-shadow); }
+#app .workspace .checkpoint-facts span { color: var(--sv-muted); font-size: 12px; font-weight: 400; line-height: 1.7; }
+#app .workspace .checkpoint-facts strong { color: var(--sv-ink); font-size: 20px; font-weight: 550; line-height: 1.5; font-variant-numeric: tabular-nums; }
+#app .workspace :is(.section-heading,.prediction-heading) { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; }
+#app .workspace :is(.section-heading h2,.prediction-heading h2) { color: var(--sv-green); font-size: 23px; font-weight: 650; line-height: 1.5; margin: 0; }
+#app .workspace .dataset-workbench>.section-heading h1 { color: var(--sv-green); font-family: var(--sv-heading); font-size: 32px; font-weight: 500; line-height: 1.5; }
+#app .workspace :is(.section-heading p,.prediction-heading p) { font-size: 14px; line-height: 1.85; color: var(--sv-muted); margin-top: 8px; }
+#app .workspace .workspace-footer { border-color: var(--sv-line); color: var(--sv-muted); margin-top: 28px; padding-top: 18px; font-size: 11px; }
+
+/* Each group is a deliberate card, rather than a line inside one large box. */
+#app .workspace .training-workbench { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
+#app .workspace .training-workbench>.section-heading { grid-column: 1/-1; margin: 0 0 3px; }
+#app .workspace .training-workbench>.build-card { min-width: 0; padding: 24px; border: 1px solid var(--sv-line); border-radius: var(--sv-radius); background: var(--sv-surface); box-shadow: var(--sv-card-shadow); gap: 19px; }
+#app .workspace .training-workbench>.build-card:has(>.readonly-value) { grid-column: 1/-1; }
+#app .workspace .training-workbench>.build-card:has(>.build-fields.params),
+#app .workspace .training-workbench>.build-card:has(>.stage-hyper),
+#app .workspace .training-workbench>.build-card:has(>.yaml-list) { grid-column: 1/-1; }
+#app .workspace .training-workbench>.build-card:has(>.stage-order),
+#app .workspace .training-workbench>.build-card:has(>.stage-empty) { align-content: start; }
+#app .workspace .card-head { align-items: center; gap: 10px 20px; }
+#app .workspace .card-head h3 { color: var(--sv-green); font-size: 16px; font-weight: 650; line-height: 1.5; }
+#app .workspace .card-meta { color: var(--sv-muted); font-size: 12px; line-height: 1.7; }
+#app .workspace .readonly-value { margin: 0; padding: 15px 17px; border: 1px solid var(--sv-line); background: var(--sv-soft); color: var(--sv-muted); border-radius: 9px; font-family: var(--sv-mono); font-size: 13px; line-height: 1.8; font-weight: 400; overflow-wrap: anywhere; }
+#app .workspace .training-workbench .build-fields.params { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 18px; }
+#app .workspace .training-workbench .training-help { padding: 0; background: transparent; border: 0; color: var(--sv-muted); font-size: 13px; line-height: 1.85; }
+#app .workspace .training-actions { grid-column: 1/-1; gap: 12px; padding: 20px 24px; border: 1px solid var(--sv-line); border-radius: 12px; background: var(--sv-surface); box-shadow: var(--sv-card-shadow); }
+#app .workspace .training-actions .dataset-hint { color: var(--sv-muted); font-size: 12px; line-height: 1.8; }
+#app .workspace .stage-chip { padding: 9px 10px; background: var(--sv-soft); border: 1px solid var(--sv-line); border-radius: 9px; gap: 7px; }
+#app .workspace .stage-chip strong { color: var(--sv-green); font-size: 13px; }
+#app .workspace .stage-index { background: var(--sv-active); color: var(--sv-green); font-size: 11px; width: 22px; height: 22px; }
+#app .workspace :is(.stage-tag,.pool-label,.stage-hyper-head span) { color: var(--sv-muted); font-size: 12px; }
+#app .workspace .chip-icon { width: 27px; height: 27px; border-radius: 6px; color: var(--sv-muted); }
+#app .workspace .chip-icon:hover:not(:disabled) { background: var(--sv-active); color: var(--sv-green); }
+#app .workspace .pool-chip { padding: 8px 11px; background: var(--sv-soft); color: var(--sv-green); border-color: var(--sv-line); font-size: 12px; }
+#app .workspace .stage-hyper { border-color: var(--sv-line); gap: 16px; padding-top: 22px; }
+#app .workspace .stage-hyper-head strong { color: var(--sv-green); font-size: 15px; }
+#app .workspace .hyper-modes { gap: 22px; }
+#app .workspace .mode-row { font-size: 13px; color: var(--sv-muted); }
+#app .workspace .yaml-item { border-color: var(--sv-line); background: var(--sv-soft); border-radius: 9px; }
+#app .workspace .yaml-head { padding: 13px 15px; font-size: 13px; color: var(--sv-green); }
+#app .workspace .yaml-body { background: var(--sv-surface); border-color: var(--sv-line); color: var(--sv-muted); font-size: 12px; line-height: 1.9; }
+
+/* Readable, tactile controls, with original validation and disabled state logic. */
+#app .workspace :is(.outline-button,.primary-button,.text-button) { display: inline-flex; align-items: center; justify-content: center; min-height: 43px; gap: 8px; padding: 11px 17px; border-radius: 9px; font-size: 13px; font-weight: 600; line-height: 1.5; white-space: nowrap; box-shadow: none; transition: transform 120ms ease-out; }
+#app .workspace .primary-button { color: var(--sv-surface); background: var(--sv-green); border-color: var(--sv-green); }
+#app .workspace .primary-button:hover:not(:disabled) { color: var(--sv-surface); background: var(--sv-green-hover); border-color: var(--sv-green-hover); transform: none; }
+#app .workspace .outline-button { color: var(--sv-green); background: var(--sv-surface); border-color: var(--sv-line); }
+#app .workspace .outline-button:hover:not(:disabled) { color: var(--sv-green); background: var(--sv-soft); border-color: var(--sv-line); transform: none; }
+#app .workspace :is(.primary-button,.outline-button):active:not(:disabled) { transform: translateY(1px); }
+#app .workspace :is(.primary-button,.outline-button):disabled { background: var(--sv-disabled-bg); border-color: var(--sv-line); color: var(--sv-disabled-ink); opacity: 1; cursor: not-allowed; box-shadow: none; }
+#app .workspace .icon-button { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 8px; border: 1px solid var(--sv-line); border-radius: 9px; color: var(--sv-green); background: var(--sv-surface); }
+#app .workspace .icon-button:hover:not(:disabled) { background: var(--sv-active); }
+#app .workspace input:is([type=checkbox],[type=radio]) { accent-color: var(--sv-green); }
+#app .workspace :is(.compact-input,.prediction-field,.path-field) { color: var(--sv-muted); gap: 10px; font-size: 13px; line-height: 1.6; }
+#app .workspace :is(.compact-input input,.compact-input select,.prediction-field input,.prediction-field select,.path-input,.picker-go input) { min-height: 45px; padding: 11px 13px; border: 1px solid var(--sv-line); border-radius: 8px; background: var(--sv-surface); color: var(--sv-ink); font-family: var(--sv-font); font-size: 14px; line-height: 1.5; box-shadow: none; }
+#app .workspace :is(input,textarea)::placeholder { color: var(--sv-muted); opacity: .8; }
+#app .workspace :is(input,textarea,select):focus { box-shadow: none; }
+:where(button,input,textarea,select,a,summary):focus-visible { outline: 2px solid var(--sv-focus); outline-offset: 3px; }
+#app .workspace .number-stepper { height: 39px; border-color: var(--sv-line); border-radius: 8px; background: var(--sv-surface); }
+#app .workspace .number-input { font-size: 14px; color: var(--sv-ink); }
+#app .workspace .stepper-button { width: 27px; background: var(--sv-soft); color: var(--sv-green); }
+#app .workspace :is(.training-alert,.build-alert,.dataset-warning) { border-radius: 10px; padding: 14px 16px; font-size: 13px; line-height: 1.8; background: var(--sv-sand); color: var(--sv-gold); }
+#app .workspace :is(.training-alert.error,.build-alert.error,.prediction-error) { color: var(--sv-error); background: var(--sv-error-bg); }
+#app .workspace :is(.training-alert.success,.build-alert.success) { color: var(--sv-green); background: var(--sv-active); border-color: var(--sv-line); }
+#app .workspace :is(.prediction-note,.dataset-hint,.tool-hint,.output-path) { font-size: 13px; line-height: 1.8; color: var(--sv-muted); }
+
+/* Dataset and analysis workflows retain all original columns and buttons. */
+#app .workspace .dataset-workbench { gap: 22px; }
+#app .workspace .dataset-workbench>.build-card { background: var(--sv-surface); border: 1px solid var(--sv-line); border-radius: var(--sv-radius); padding: 26px; box-shadow: var(--sv-card-shadow); }
+#app .workspace .dataset-workbench>.section-heading { padding: 16px 0 8px; margin: 0; }
+#app .workspace .plan-tools { gap: 10px; margin: 6px 0 20px; }
+#app .workspace .preset-button { padding: 9px 14px; color: var(--sv-green); background: var(--sv-soft); border: 1px solid var(--sv-line); border-radius: 8px; font-size: 13px; }
+#app .workspace .preset-button:hover { background: var(--sv-active); }
+#app .workspace :is(.crop-plan,.stage-table,.detail-table) { border-color: var(--sv-line); font-family: var(--sv-font); font-size: 13px; }
+#app .workspace :is(.crop-plan th,.stage-table th,.detail-table th) { padding: 16px 13px; border-color: var(--sv-line); background: var(--sv-soft); color: var(--sv-muted); font-size: 12px; font-weight: 500; }
+#app .workspace :is(.crop-plan td,.stage-table td,.detail-table td) { padding: 18px 13px; border-color: var(--sv-line-soft); color: var(--sv-ink); font-size: 13px; }
+#app .workspace .crop-plan td.crop-cell { display: table-cell; vertical-align: middle; }
+#app .workspace .crop-plan .crop-cell>* { vertical-align: middle; }
+#app .workspace .crop-plan .crop-dot { display: inline-block; margin-right: 8px; }
+#app .workspace .crop-plan .num-input { padding: 10px; font-size: 14px; border-radius: 8px; background: var(--sv-surface); border-color: var(--sv-line); }
+#app .workspace .gwas-panel { background: transparent; }
+#app .workspace .gwas-folder-hint { background: var(--sv-surface); border-left: 3px solid var(--sv-green); border-color: var(--sv-line); border-radius: 11px; color: var(--sv-green); font-size: 13px; padding: 16px 18px; }
+#app .workspace .gwas-body { gap: 22px; }
+#app .workspace .gwas-column { min-width: 0; padding: 26px; background: var(--sv-surface); border: 1px solid var(--sv-line); border-radius: var(--sv-radius); box-shadow: var(--sv-card-shadow); }
+#app .workspace .gwas-delegate { min-width: 0; padding: 26px; background: var(--sv-surface); border: 1px solid var(--sv-line); border-radius: var(--sv-radius); box-shadow: var(--sv-card-shadow); }
+#app .workspace :is(.gwas-block,.gwas-bar) { border-color: var(--sv-line); }
+#app .workspace .gwas-cap { background: var(--sv-soft); color: var(--sv-muted); border-color: var(--sv-line); padding: 15px; border-radius: 9px; font-size: 13px; }
+#app .workspace .gwas-cap code { color: var(--sv-green); background: transparent; }
+#app .workspace .file-pick { min-height: 49px; padding: 14px 15px; border-radius: 9px; border-color: var(--sv-line); background: var(--sv-soft); color: var(--sv-green); font-size: 14px; }
+#app .workspace :is(.file-pick:hover,.picker-row:hover) { background: var(--sv-active); }
+#app .workspace :is(.gwas-report,.gwas-traits,.prediction-gallery) { border-radius: 12px; border-color: var(--sv-line); background: var(--sv-surface); }
+#app .workspace .prediction-workbench { padding: 28px; border: 1px solid var(--sv-line); border-radius: var(--sv-radius); background: var(--sv-surface); box-shadow: var(--sv-card-shadow); }
+#app .workspace .gallery-placeholder { min-height: 280px; background: var(--sv-soft); border: 1px dashed var(--sv-line); }
+
+/* The original Konva annotation canvas keeps its sizing and geometry. */
+#app .workspace .annotation-workbench { background: transparent; }
+#app .workspace .web-annotation { gap: 15px; }
+#app .workspace .web-toolbar { flex-wrap: wrap; background: var(--sv-surface); border: 1px solid var(--sv-line); border-radius: 12px; padding: 12px; gap: 10px; box-shadow: var(--sv-card-shadow); }
+#app .workspace .tool-button { min-height: 38px; padding: 9px 11px; border-radius: 8px; border-color: transparent; color: var(--sv-muted); background: transparent; font-size: 13px; }
+#app .workspace .tool-button.active,#app .workspace .tool-button:hover:not(:disabled) { color: var(--sv-green); background: var(--sv-active); border-color: var(--sv-line); }
+#app .workspace .tool-button:disabled { color: var(--sv-disabled-ink); background: var(--sv-disabled-bg); opacity: 1; cursor: not-allowed; }
+#app .workspace :is(.hints-panel,.tag-bar,.canvas-status) { background: var(--sv-surface); border-color: var(--sv-line); border-radius: 11px; }
+#app .workspace .tag-bar { padding: 19px 22px; }
+#app .workspace :is(.hints-text,.tag-bar-hint,.status-item) { color: var(--sv-muted); font-size: 12px; }
+#app .workspace .tag-chip { padding: 9px 13px; border-radius: 8px; color: var(--sv-green); border-color: var(--sv-line); background: var(--sv-surface); font-size: 13px; }
+#app .workspace .tag-chip.active { color: var(--sv-green); background: var(--sv-active); border-color: var(--sv-focus); }
+#app .workspace .canvas-wrap { border: 1px solid var(--sv-line); border-radius: var(--sv-radius); background: var(--sv-surface); box-shadow: var(--sv-card-shadow); }
+#app .workspace .canvas-empty { position: absolute; inset: 0; background: var(--sv-soft); }
+#app .workspace .canvas-empty::after { content: ''; position: absolute; inset: 0; background: url('/botanical-studio.png') right bottom / auto 100% no-repeat; opacity: .2; pointer-events: none; }
+#app .workspace .canvas-empty>* { position: relative; z-index: 1; }
+#app .workspace .empty-title { font-family: var(--sv-heading); font-size: 29px; color: var(--sv-green); font-weight: 500; font-style: normal; }
+#app .workspace .empty-desc { max-width: 530px; color: var(--sv-muted); font-size: 14px; line-height: 1.9; }
+#app .workspace .empty-icon { background: var(--sv-surface); border-color: var(--sv-line); border-radius: 20px; color: var(--sv-green); }
+#app .workspace :is(.labelme-panel,.convert-panel) { border: 1px solid var(--sv-line); padding: 28px; border-radius: var(--sv-radius); background: var(--sv-surface); box-shadow: var(--sv-card-shadow); }
+#app .workspace :is(.labelme-hint,.convert-note) { font-size: 14px; color: var(--sv-muted); line-height: 1.85; }
+
+/* Assistant uses the same botanical palette; all original actions remain. */
+#app .workspace .harness-panel { position: sticky; top: var(--sv-header); height: calc(100dvh - var(--sv-header)); background: var(--sv-surface); border-color: var(--sv-line); box-shadow: -5px 0 25px var(--sv-shadow); }
+#app .workspace .harness-header { padding: 25px 22px 21px; gap: 12px; background: var(--sv-surface); border-color: var(--sv-line); }
+#app .workspace .harness-mark { width: 41px; height: 44px; border-radius: 13px; color: var(--sv-green); background: var(--sv-active); border: 1px solid var(--sv-line); }
+#app .workspace .harness-heading-copy strong { color: var(--sv-green); font-size: 17px; font-weight: 600; }
+#app .workspace :is(.harness-model,.harness-thinking) { font-size: 12px; color: var(--sv-muted); }
+#app .workspace .harness-quick { padding: 10px; border: 1px solid var(--sv-line); border-radius: 10px; background: var(--sv-surface); color: var(--sv-muted); font-size: 13px; line-height: 1.6; }
+#app .workspace .harness-quick:hover { color: var(--sv-green); background: var(--sv-soft); border-color: var(--sv-line); }
+#app .workspace .harness-composer { padding: 12px; background: var(--sv-surface); border-color: var(--sv-line); }
+#app .workspace .harness-composer textarea { min-height: 48px; padding: 10px 12px; border-radius: 9px; background: var(--sv-soft); border: 1px solid var(--sv-line); color: var(--sv-ink); font-size: 13px; font-family: var(--sv-font); }
+#app .workspace .harness-send { border-radius: 8px; color: var(--sv-surface); border-color: var(--sv-green); background: var(--sv-green); font-size: 13px; }
+#app .workspace .harness-send:disabled { background: var(--sv-soft); color: var(--sv-muted); border-color: var(--sv-line); }
+#app .workspace :is(.harness-composer select,.harness-field input,.harness-field select) { min-height: 34px; border-radius: 8px; border-color: var(--sv-line); background: var(--sv-surface); color: var(--sv-ink); font-size: 13px; }
+#app .workspace :is(.harness-settings,.harness-conv,.harness-message) { border-color: var(--sv-line); border-radius: 10px; }
+#app .workspace :is(.picker-card,.detail-card,.preview-card,.anno-dialog,.preview-box) { background: var(--sv-surface); border-color: var(--sv-line); border-radius: 16px; box-shadow: 0 18px 70px var(--sv-shadow); }
+#app .workspace :is(.picker-head,.detail-head,.preview-head,.picker-bar) { background: var(--sv-soft); border-color: var(--sv-line); }
+#app .workspace :is(.picker-row,.picker-foot,.detail-body) { color: var(--sv-ink); border-color: var(--sv-line); }
+.nav-submenu { padding: 8px; border: 1px solid var(--sv-line); border-radius: 13px; background: var(--sv-surface); box-shadow: 0 14px 45px var(--sv-shadow); }
+.nav-submenu button { padding: 12px 18px; border-radius: 9px; color: var(--sv-green); font-size: 14px; font-family: var(--sv-font); }
+.nav-submenu button:is(:hover,.on) { background: var(--sv-active); color: var(--sv-green); }
+
+/* Botanical accents distinguish tasks while the workspace keeps a quiet base. */
+#app .workspace:not(.home-view) { position: relative; isolation: isolate; background-image: none; }
+#app .workspace:not(.home-view)::before { content: ''; position: fixed; inset: 0; z-index: -1; background: url('/botanical-bg.png') center / cover no-repeat; opacity: .16; filter: blur(2px) saturate(.78); transform: scale(1.015); pointer-events: none; }
+#app .workspace:not(.home-view) .main-content { background: transparent; }
+#app .workspace .prediction-workbench { position: relative; isolation: isolate; overflow: hidden; }
+#app .workspace .prediction-workbench::before { content: ''; position: absolute; top: 0; right: 0; width: 420px; height: 150px; background: url('/botanical-studio.png') right center / auto 230px no-repeat; opacity: .22; mask-image: linear-gradient(to right,transparent,var(--sv-ink)); z-index: -1; pointer-events: none; }
+#app .workspace .gallery-placeholder { position: relative; isolation: isolate; overflow: hidden; min-height: 340px; background-color: var(--sv-soft); background-image: radial-gradient(var(--sv-line) .65px,transparent .65px); background-size: 20px 20px; }
+#app .workspace .gallery-placeholder::before { content: ''; position: absolute; inset: 0; background: url('/botanical-studio.png') right bottom / auto 100% no-repeat; mask-image: linear-gradient(to right,transparent 15%,var(--sv-ink) 80%); opacity: .48; pointer-events: none; z-index: -1; }
+#app .workspace .gallery-placeholder :is(strong,span) { position: relative; color: var(--sv-green); }
+#app .workspace .gallery-placeholder>span { color: var(--sv-muted); }
+#app .workspace .gallery-placeholder .placeholder-icon { color: var(--sv-green); opacity: .75; }
+#app .workspace :is(.gwas-panel,.dataset-workbench)>.section-heading { position: relative; isolation: isolate; min-height: 100px; padding: 24px; margin-bottom: 4px; border: 1px solid var(--sv-line); border-radius: 14px; background: var(--sv-surface); overflow: hidden; }
+#app .workspace :is(.gwas-panel,.dataset-workbench)>.section-heading::before { content: ''; position: absolute; inset: 0 0 0 45%; background: url('/botanical-studio.png') right center / auto 180px no-repeat; opacity: .35; mask-image: linear-gradient(to right,transparent,var(--sv-ink)); pointer-events: none; z-index: -1; }
+#app .workspace .annotation-guide { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: 28px; padding: 28px; margin-bottom: 22px; border: 1px solid var(--sv-line); border-radius: 15px; background: var(--sv-surface); }
+#app .workspace .annotation-guide::before { content: ''; position: absolute; inset: 0 0 0 45%; background: url('/botanical-studio.png') right center / auto 240px no-repeat; mask-image: linear-gradient(to right,transparent,var(--sv-ink)); opacity: .2; z-index: -1; pointer-events: none; }
+#app .workspace .annotation-guide-copy { flex: 1; min-width: 0; }
+#app .workspace .annotation-guide h2 { display: flex; align-items: center; gap: 12px; margin: 0; color: var(--sv-clay); font-family: var(--sv-heading); font-size: 27px; font-weight: 500; line-height: 1.5; }
+#app .workspace .annotation-guide h2 svg { flex-shrink: 0; }
+#app .workspace .annotation-guide p { max-width: 660px; margin: 12px 0 0; color: var(--sv-muted); font-size: 13px; line-height: 1.85; }
+#app .workspace .annotation-download { flex: 0 1 240px; display: grid; gap: 10px; justify-items: start; }
+#app .workspace .annotation-download-link { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 12px 16px; border-radius: 8px; background: var(--sv-clay); color: var(--sv-surface); text-decoration: none; white-space: nowrap; font-size: 13px; font-weight: 600; }
+#app .workspace .annotation-download>span { color: var(--sv-muted); font-size: 11px; line-height: 1.8; }
+#app .workspace :is(button,input,select,textarea):disabled { opacity: 1; color: var(--sv-disabled-ink); }
+
+/* Final Harness header contract: title only, no model sublabel, icons stay in
+ * their own reserved column. */
+#app .workspace .harness-header { grid-template-areas: "identity actions"; row-gap: 0; }
+#app .workspace .harness-model { display: none !important; }
+#app .workspace .harness-heading-copy { min-width: 0; }
+#app .workspace .harness-title-row { min-width: 0; flex-wrap: nowrap; }
+#app .workspace .harness-heading-copy strong { display: block; min-width: 0; overflow: visible; white-space: nowrap; font-size: 20px; line-height: 1.2; }
+
+/* Harness model label stays fully readable instead of ending in an ellipsis. */
+#app .workspace .harness-model {
+  overflow: visible;
+  max-width: none;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Last-pass specificity guard: the historic theme blocks below are kept for
+ * the rest of the workbench, but Harness must keep its two-column shell. */
+#app .workspace .harness-header { display: grid; grid-template-columns: minmax(0,1fr) auto; grid-template-areas: "identity actions" "meta actions"; align-items: center; column-gap: 14px; row-gap: 5px; }
+#app .workspace .harness-heading { grid-area: identity; display: flex; align-items: center; min-width: 0; }
+#app .workspace .harness-heading-copy { display: grid; min-width: 0; }
+#app .workspace .harness-title-row { flex-wrap: nowrap; min-width: 0; }
+#app .workspace .harness-model { grid-area: meta; margin-left: 55px; min-width: 0; max-width: 100%; }
+#app .workspace .harness-actions { grid-area: actions; display: grid; grid-template-columns: repeat(4,32px); gap: 4px; align-self: start; padding-top: 0; }
+#app .workspace .harness-actions button { width: 32px; height: 32px; border-radius: 9px; }
+#app .workspace .harness-composer-row { display: grid; grid-template-columns: minmax(0,1fr) auto; flex-wrap: nowrap; }
+#app .workspace .harness-quick { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); min-width: 0; padding: 0; border: 0; }
+#app .workspace .harness-quick select { width: 100%; max-width: none; min-width: 0; height: 38px; border-radius: 10px; }
+
+@media (max-width: 520px) {
+  #app .workspace .harness-model { margin-left: 49px; }
+  #app .workspace .harness-actions { grid-template-columns: repeat(4,30px); gap: 3px; }
+  #app .workspace .harness-actions button { width: 30px; height: 30px; }
+  #app .workspace .harness-quick select { height: 36px; }
+}
+
+@media (max-width: 360px) {
+  #app .workspace .harness-title-row { display: grid; gap: 4px; }
+  #app .workspace .harness-composer-row { grid-template-columns: 1fr; }
+  #app .workspace .harness-send, #app .workspace .harness-stop { width: 100%; justify-content: center; }
+}
+
+/* Harness layout repair
+ * Keep the assistant identity readable at the narrow side-panel width. The
+ * previous flex header let the action buttons consume the title's line box,
+ * which made the Chinese title wrap under itself and visually collide with
+ * the controls. The composer had the same issue from flex-wrap: it pushed
+ * the send action onto an accidental third row.
+ */
+#app .workspace .harness-panel {
+  min-width: 0;
+  overflow: hidden;
+  background: var(--sv-surface);
+}
+
+#app .workspace .harness-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "identity actions" "meta actions";
+  align-items: center;
+  column-gap: 14px;
+  row-gap: 5px;
+  padding: 18px 18px 16px;
+}
+
+#app .workspace .harness-heading {
+  grid-area: identity;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+#app .workspace .harness-mark {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border-radius: 14px;
+}
+
+#app .workspace .harness-heading-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+#app .workspace .harness-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+
+#app .workspace .harness-heading-copy strong {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--sv-green);
+  font-size: clamp(17px, 1.4vw, 20px);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+#app .workspace .harness-model {
+  grid-area: meta;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  margin-left: 55px;
+  overflow: hidden;
+  color: var(--sv-muted);
+  font-size: 11px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#app .workspace .harness-actions {
+  grid-area: actions;
+  display: grid;
+  grid-template-columns: repeat(4, 32px);
+  gap: 4px;
+  align-self: start;
+  padding: 0;
+}
+
+#app .workspace .harness-actions button {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+}
+
+#app .workspace .harness-messages {
+  padding: 18px 16px 10px;
+  gap: 12px;
+}
+
+#app .workspace .harness-composer {
+  flex: 0 0 auto;
+  padding: 14px 16px 16px;
+  gap: 10px;
+  background: var(--sv-surface);
+}
+
+#app .workspace .harness-composer textarea {
+  min-height: 76px;
+  max-height: 170px;
+  padding: 12px 13px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+#app .workspace .harness-composer-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+#app .workspace .harness-quick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+#app .workspace .harness-quick select {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  height: 38px;
+  padding-inline: 11px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+#app .workspace .harness-send,
+#app .workspace .harness-stop {
+  min-height: 38px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+#app .workspace .harness-warning {
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: 9px;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+@media (max-width: 520px) {
+  #app .workspace .harness-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 10px;
+    padding: 16px 14px 14px;
+  }
+
+  #app .workspace .harness-mark {
+    width: 40px;
+    height: 40px;
+    flex-basis: 40px;
+    border-radius: 12px;
+  }
+
+  #app .workspace .harness-heading {
+    gap: 9px;
+  }
+
+  #app .workspace .harness-heading-copy strong {
+    font-size: 17px;
+  }
+
+  #app .workspace .harness-model {
+    margin-left: 49px;
+    font-size: 10px;
+  }
+
+  #app .workspace .harness-actions {
+    grid-template-columns: repeat(4, 30px);
+    gap: 3px;
+  }
+
+  #app .workspace .harness-actions button {
+    width: 30px;
+    height: 30px;
+  }
+
+  #app .workspace .harness-messages {
+    padding: 14px 12px 8px;
+  }
+
+  #app .workspace .harness-composer {
+    padding: 12px 12px 14px;
+  }
+
+  #app .workspace .harness-composer-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  #app .workspace .harness-quick select {
+    height: 36px;
+    padding-inline: 9px;
+    font-size: 11px;
+  }
+
+  #app .workspace .harness-send,
+  #app .workspace .harness-stop {
+    min-height: 36px;
+    padding-inline: 11px;
+  }
+}
+
+@media (max-width: 360px) {
+  #app .workspace .harness-title-row {
+    display: grid;
+    gap: 4px;
+  }
+
+  #app .workspace .harness-model {
+    margin-left: 49px;
+  }
+
+  #app .workspace .harness-composer-row {
+    grid-template-columns: 1fr;
+  }
+
+  #app .workspace .harness-send,
+  #app .workspace .harness-stop {
+    width: 100%;
+    justify-content: center;
+  }
+}
+#app .workspace button:disabled svg { color: inherit; opacity: 1; }
+#app .workspace .gwas-panel .gwas-column { background: var(--sv-surface); }
+#app .workspace .gwas-panel :is(h2,h3,.eyebrow) { color: var(--sv-blue); }
+#app .workspace .gwas-panel .primary-button:not(:disabled) { background: var(--sv-blue); border-color: var(--sv-blue); }
+#app .workspace .prediction-workbench .prediction-heading h2 { color: var(--sv-wheat); }
+#app .workspace .prediction-workbench .primary-button:not(:disabled) { background: var(--sv-wheat); border-color: var(--sv-wheat); }
+#app .workspace .dataset-workbench .section-heading h2 { color: var(--sv-teal); }
+#app .workspace .dataset-workbench .primary-button:not(:disabled) { background: var(--sv-teal); border-color: var(--sv-teal); }
+#app .workspace :is(.labelme-panel,.convert-panel) h2 { color: var(--sv-clay); }
+#app .workspace :is(.labelme-panel,.convert-panel) .primary-button:not(:disabled) { background: var(--sv-clay); border-color: var(--sv-clay); }
+#app .workspace .training-order .stage-chip:nth-child(2) { background: var(--sv-wheat-soft); }
+#app .workspace .training-order .stage-chip:nth-child(3) { background: var(--sv-teal-soft); }
+#app .workspace .training-order .stage-chip:nth-child(4) { background: var(--sv-blue-soft); }
+
+/* Work tools share one botanical identity; accent fills stay small. */
+#app .workspace:not(.home-view) {
+ --sv-blue: var(--sv-green); --sv-blue-soft: var(--sv-active);
+ --sv-clay: var(--sv-green); --sv-clay-soft: var(--sv-active);
+ --sv-teal: var(--sv-green); --sv-teal-soft: var(--sv-active);
+ --sv-wheat: var(--sv-green); --sv-wheat-soft: var(--sv-soft);
+}
+#app .workspace .gwas-folder-hint code { background: var(--sv-soft); color: var(--sv-ink); }
+#app .workspace .gwas-column .file-pick { background: var(--sv-surface); border-color: var(--sv-line); box-shadow: inset 3px 0 var(--sv-active); }
+#app .workspace .gwas-column .file-pick:hover { background: var(--sv-soft); border-color: var(--sv-green); }
+#app .workspace .gwas-column .gwas-block:first-child { border-top: 0; }
+#app .workspace .gwas-cap { background: var(--sv-soft); border-color: var(--sv-line-soft); }
+
+@media(min-width:1700px) {
+ #app .workspace { --sidebar-width: 298px; }
+ #app .workspace .main-content { padding: 38px 46px 32px; }
+ #app .workspace .page-heading { min-height: 210px; }
+}
+@media(max-width:1440px) {
+ #app .workspace { --sidebar-width: 254px; }
+ #app .workspace .site-header { gap: 16px; padding-inline: 24px; }
+ #app .workspace .site-brand { min-width: 218px; }
+ #app .workspace .site-brand strong { font-size: 20px; }
+ #app .workspace .site-navigation button { padding: 8px 10px; font-size: 13px; }
+ #app .workspace .main-content { padding: 28px; }
+ #app .workspace .model-copy strong { font-size: 13px; }
+ #app .workspace .page-heading { padding: 28px; }
+ #app .workspace .training-workbench>.build-card { padding: 22px; }
+}
+@media(max-width:1280px) {
+ #app .workspace { --sidebar-width: 234px; }
+ #app .workspace .site-header { padding-inline: 20px; gap: 15px; }
+ #app .workspace .site-brand { min-width: 200px; gap: 10px; }
+ #app .workspace .site-brand strong { font-size: 18px; }
+ #app .workspace .brand-symbol { width: 37px; height: 40px; border-radius: 12px; }
+ #app .workspace .site-brand small { font-size: 6px; letter-spacing: .7px; }
+ #app .workspace .site-navigation button { padding: 9px; gap: 6px; font-size: 12px; }
+ #app .workspace .header-actions { gap: 7px; }
+ #app .workspace .harness-toggle { padding: 8px 10px; font-size: 12px; }
+ #app .workspace .main-content { padding: 24px; }
+ #app .workspace .page-heading-copy { max-width: 65%; }
+ #app .workspace .title-line h1 { font-size: 32px; }
+ #app .workspace .checkpoint-facts>div { padding: 18px; }
+ #app .workspace .checkpoint-facts strong { font-size: 18px; }
+ #app .workspace .training-workbench>.build-card { padding: 21px; }
+ #app .workspace .card-meta { font-size: 11px; }
+}
+@media(min-width:801px) and (max-width:1280px) {
+ #app .workspace.harness-open { grid-template-columns: var(--sidebar-width) minmax(0,1fr); }
+ #app .workspace .harness-panel { position: fixed; top: var(--sv-header); right: 0; bottom: 0; width: min(94vw,var(--harness-width,380px)); z-index: 45; height: calc(100dvh - var(--sv-header)); }
+}
+@media(max-width:1100px) {
+ #app .workspace .site-navigation button { font-size: 11px; padding: 9px 8px; }
+ #app .workspace .site-navigation button>svg { width: 13px; }
+ #app .workspace .site-brand { min-width: 175px; }
+ #app .workspace .site-brand strong { font-size: 16px; }
+ #app .workspace .site-brand small { font-size: 6px; letter-spacing: 0; }
+ #app .workspace .main-content { padding: 22px; }
+ #app .workspace .training-workbench { grid-template-columns: minmax(0,1fr); }
+ #app .workspace .training-workbench>.build-card { grid-column: 1; }
+ #app .workspace .page-heading { min-height: 180px; background-size: auto 250px; }
+ #app .workspace .page-heading-copy { max-width: 80%; }
+ #app .workspace .model-icon { width: 29px; flex-basis: 29px; }
+ #app .workspace .model-item { gap: 9px; }
+}
+@media(max-width:800px) {
+ #app .workspace:not(.home-view) { background-attachment: scroll; }
+ #app .workspace .annotation-guide { flex-direction: column; align-items: stretch; padding: 22px; gap: 20px; }
+ #app .workspace .annotation-download { flex-basis: auto; }
+ #app .workspace .annotation-guide h2 { font-size: 23px; }
+ #app .workspace .gallery-placeholder::before { opacity: .3; }
+ :root { --sv-header: 130px; }
+ #app .workspace,#app .workspace.harness-open { grid-template-columns: minmax(0,1fr); grid-template-rows: auto auto 1fr; }
+ #app .workspace .site-header { height: auto; min-height: 130px; padding: 16px 20px 12px; gap: 12px; flex-wrap: wrap; }
+ #app .workspace .site-brand { min-width: 0; margin-right: auto; }
+ #app .workspace .site-brand strong { font-size: 19px; }
+ #app .workspace .site-brand small { display: block; font-size: 7px; letter-spacing: .6px; }
+ #app .workspace .site-navigation { order: 3; width: 100%; margin: 0; gap: 3px; padding: 3px; background: var(--sv-soft); border: 1px solid var(--sv-line); border-radius: 9px; }
+ #app .workspace .site-navigation .nav-slot { flex: 1; }
+ #app .workspace .site-navigation button { width: 100%; min-height: 37px; justify-content: center; padding: 8px 7px; font-size: 12px; gap: 5px; }
+ #app .workspace .sidebar { position: static; grid-column: 1; width: 100%; height: auto; max-height: none; min-height: 0; border-right: 0; border-bottom: 1px solid var(--sv-line); }
+ #app .workspace .sidebar-content { display: flex; flex-direction: column; padding: 22px 20px; overflow: visible; }
+ #app .workspace .model-list-scroll { flex: 0 1 auto; max-height: 238px; overflow: auto; }
+ #app .workspace .model-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+ #app .workspace .model-item { min-height: 95px; padding: 13px; width: 100%; }
+ #app .workspace .model-copy strong { font-size: 13px; }
+ #app .workspace .model-copy small { font-size: 11px; }
+ #app .workspace .main-content { grid-column: 1; padding: 24px 20px; }
+ #app .workspace .page-heading { min-height: 190px; padding: 25px; background-size: auto 260px; }
+ #app .workspace .page-heading-copy { max-width: 80%; }
+ #app .workspace .title-line h1 { font-size: 32px; }
+ #app .workspace .checkpoint-facts { gap: 10px; grid-template-columns: repeat(2,minmax(0,1fr)); margin-bottom: 25px; }
+ #app .workspace .checkpoint-facts>div { padding: 17px 18px; }
+ #app .workspace .training-workbench .build-fields.params { grid-template-columns: repeat(2,minmax(0,1fr)); }
+ #app .workspace .gwas-body { grid-template-columns: minmax(0,1fr); }
+ #app .workspace .harness-panel { position: fixed; top: var(--sv-header); right: 0; bottom: 0; width: min(95vw,var(--harness-width,380px)); height: calc(100dvh - var(--sv-header)); z-index: 45; }
+ #app .workspace .harness-header { padding: 20px 18px; }
+ #app .workspace .dataset-workbench>.build-card { padding: 22px; }
+ #app .workspace .gwas-column,#app .workspace .gwas-delegate,#app .workspace .prediction-workbench { padding: 23px; }
+ #app .workspace .card-head { align-items: flex-start; }
+}
+@media(max-width:520px) {
+ #app .workspace .site-header { padding: 14px 13px 10px; gap: 12px 8px; }
+ #app .workspace .site-brand { gap: 8px; }
+ #app .workspace .site-brand strong { font-size: 14px; letter-spacing: .5px; }
+ #app .workspace .site-brand small { font-size: 5px; letter-spacing: 0; }
+ #app .workspace .brand-symbol { width: 31px; height: 34px; border-radius: 10px; }
+ #app .workspace .brand-symbol svg { width: 21px; height: 21px; }
+ #app .workspace .header-actions { gap: 5px; }
+ #app .workspace .harness-toggle { min-height: 33px; padding: 6px 8px; font-size: 11px; }
+ #app .workspace .locale-switch { height: 33px; padding: 3px; }
+ #app .workspace .locale-option { min-width: 20px; padding: 3px; font-size: 10px; }
+ #app .workspace .site-navigation button { font-size: 10px; padding: 8px 4px; min-height: 34px; gap: 3px; }
+ #app .workspace .sidebar-content { padding: 20px 15px; }
+ #app .workspace .sidebar-section-title { font-size: 15px; }
+ #app .workspace .model-list { grid-template-columns: minmax(0,1fr); }
+ #app .workspace .model-list-scroll { max-height: 190px; }
+ #app .workspace .model-item { min-height: 86px; }
+ #app .workspace .main-content { padding: 20px 13px; }
+ #app .workspace .page-heading { min-height: 190px; padding: 23px 21px; background-size: auto 225px; background-position: right -110px center; }
+ #app .workspace .page-heading-copy { max-width: 95%; }
+ #app .workspace .title-line h1 { font-size: 29px; }
+ #app .workspace .breadcrumb { font-size: 10px; letter-spacing: 1px; }
+ #app .workspace .checkpoint-facts>div { padding: 15px 13px; gap: 10px; }
+ #app .workspace .checkpoint-facts span { font-size: 11px; }
+ #app .workspace .checkpoint-facts strong { font-size: 16px; }
+ #app .workspace :is(.section-heading,.prediction-heading) { align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+ #app .workspace :is(.section-heading h2,.prediction-heading h2) { font-size: 20px; }
+ #app .workspace .training-workbench>.build-card { padding: 20px 17px; border-radius: 13px; }
+ #app .workspace .training-actions { padding: 19px 17px; }
+ #app .workspace :is(.card-head h3,.stage-hyper-head strong) { font-size: 15px; }
+ #app .workspace .card-meta { font-size: 11px; }
+ #app .workspace :is(.compact-input,.prediction-field,.path-field) { font-size: 12px; }
+ #app .workspace :is(.compact-input input,.compact-input select,.prediction-field input,.path-input) { font-size: 14px; }
+ #app .workspace :is(.outline-button,.primary-button,.text-button) { min-height: 41px; padding: 10px 12px; font-size: 12px; }
+ #app .workspace .dataset-workbench>.build-card,#app .workspace .gwas-column,#app .workspace .gwas-delegate,#app .workspace .prediction-workbench { padding: 20px 16px; }
+ #app .workspace .web-toolbar { gap: 6px; padding: 8px; }
+ #app .workspace .tool-button { min-height: 34px; padding: 8px; font-size: 11px; }
+ #app .workspace .tag-bar { padding: 17px; }
+ #app .workspace .tag-chip { padding: 7px 9px; font-size: 11px; }
+ #app .workspace .empty-title { font-size: 25px; }
+ #app .workspace .empty-desc { font-size: 12px; }
+ #app .workspace .canvas-status { flex-wrap: wrap; gap: 7px; }
+ #app .workspace .labelme-panel,#app .workspace .convert-panel { padding: 22px 17px; }
+}
+@media(prefers-reduced-motion:reduce) {
+ #app .workspace *, .nav-submenu * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* Compact desktop header: a slim navigation rail with the same pill treatment
+ * as the reference site. Keep the wrapped mobile header unchanged. */
+@media(min-width:801px) {
+ :root { --sv-header: 62px; }
+ #app .workspace .site-header {
+   height: var(--sv-header);
+   min-height: var(--sv-header);
+   padding-inline: 18px;
+   gap: 14px;
+   border-radius: 0 0 14px 14px;
+ }
+ #app .workspace .site-brand { min-width: 196px; gap: 8px; }
+ #app .workspace .brand-symbol { width: 38px; height: 40px; border-radius: 10px; }
+ #app .workspace .brand-symbol svg { width: 22px; height: 22px; }
+ #app .workspace .site-brand strong { font-size: 18px; line-height: 1.25; }
+ #app .workspace .site-brand small { margin-top: 3px; font-size: 7px; letter-spacing: .8px; }
+ #app .workspace .site-navigation {
+   padding: 3px;
+   gap: 2px;
+   border-radius: 999px;
+ }
+ #app .workspace .site-navigation button {
+   min-height: 36px;
+   padding: 7px 12px;
+   gap: 6px;
+   border-radius: 999px;
+   font-size: 13px;
+ }
+ #app .workspace .site-navigation button > svg { width: 15px; height: 15px; }
+ #app .workspace .header-actions { gap: 6px; }
+ #app .workspace .harness-toggle { min-height: 32px; padding: 6px 9px; font-size: 11px; }
+ #app .workspace .locale-switch { height: 32px; }
+ #app .workspace .locale-option { min-width: 26px; font-size: 11px; }
+}
+
+/* Harness header: the model/runtime sublabel is intentionally removed. Keep
+ * one clear title row and reserve a separate column for the tool icons. */
+#app .workspace .harness-header {
+  grid-template-areas: "identity actions";
+  row-gap: 0;
+}
+#app .workspace .harness-model { display: none !important; }
+#app .workspace .harness-heading-copy { min-width: 0; }
+#app .workspace .harness-title-row { min-width: 0; }
+#app .workspace .harness-heading-copy strong {
+  display: block;
+  min-width: 0;
+  overflow: visible;
+  white-space: nowrap;
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+/* Show the active model name in full in the Harness header. It may wrap on
+ * narrow panels, but it must not collapse into an ellipsis. */
+#app .workspace .harness-model {
+  overflow: visible;
+  max-width: none;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Final Harness layout contract (must stay last so the legacy theme overrides
+ * above cannot re-introduce wrapping in the header or composer). */
+#app .workspace .harness-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "identity actions" "meta actions";
+  align-items: center;
+  column-gap: 14px;
+  row-gap: 5px;
+  padding: 18px;
+}
+#app .workspace .harness-heading { grid-area: identity; display: flex; align-items: center; gap: 11px; min-width: 0; }
+#app .workspace .harness-mark { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 14px; }
+#app .workspace .harness-heading-copy { display: grid; gap: 4px; min-width: 0; }
+#app .workspace .harness-title-row { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: nowrap; }
+#app .workspace .harness-heading-copy strong { flex: 0 1 auto; min-width: 0; font-size: clamp(17px, 1.4vw, 20px); line-height: 1.2; white-space: nowrap; }
+#app .workspace .harness-model { grid-area: meta; display: block; min-width: 0; max-width: 100%; margin-left: 55px; overflow: hidden; font-size: 11px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+#app .workspace .harness-actions { grid-area: actions; display: grid; grid-template-columns: repeat(4, 32px); gap: 4px; align-self: start; padding: 0; }
+#app .workspace .harness-actions button { width: 32px; height: 32px; border-radius: 9px; }
+#app .workspace .harness-messages { padding: 18px 16px 10px; gap: 12px; }
+#app .workspace .harness-composer { flex: 0 0 auto; padding: 14px 16px 16px; gap: 10px; background: var(--sv-surface); }
+#app .workspace .harness-composer textarea { min-height: 76px; max-height: 170px; padding: 12px 13px; border-radius: 12px; font-size: 13px; line-height: 1.65; }
+#app .workspace .harness-composer-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; flex-wrap: nowrap; }
+#app .workspace .harness-quick { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; min-width: 0; padding: 0; border: 0; background: transparent; }
+#app .workspace .harness-quick select { width: 100%; max-width: none; min-width: 0; height: 38px; padding-inline: 11px; border-radius: 10px; font-size: 12px; }
+#app .workspace .harness-send, #app .workspace .harness-stop { min-height: 38px; padding: 8px 14px; border-radius: 10px; font-size: 12px; }
+
+@media (max-width: 520px) {
+  #app .workspace .harness-header { column-gap: 10px; padding: 16px 14px 14px; }
+  #app .workspace .harness-mark { width: 40px; height: 40px; flex-basis: 40px; border-radius: 12px; }
+  #app .workspace .harness-heading { gap: 9px; }
+  #app .workspace .harness-heading-copy strong { font-size: 17px; }
+  #app .workspace .harness-model { margin-left: 49px; font-size: 10px; }
+  #app .workspace .harness-actions { grid-template-columns: repeat(4, 30px); gap: 3px; }
+  #app .workspace .harness-actions button { width: 30px; height: 30px; }
+  #app .workspace .harness-messages { padding: 14px 12px 8px; }
+  #app .workspace .harness-composer { padding: 12px 12px 14px; }
+  #app .workspace .harness-quick select { height: 36px; padding-inline: 9px; font-size: 11px; }
+  #app .workspace .harness-send, #app .workspace .harness-stop { min-height: 36px; padding-inline: 11px; }
+}
+
+@media (max-width: 360px) {
+  #app .workspace .harness-title-row { display: grid; gap: 4px; }
+  #app .workspace .harness-composer-row { grid-template-columns: 1fr; }
+  #app .workspace .harness-send, #app .workspace .harness-stop { width: 100%; justify-content: center; }
+}
+
+/* Keep Harness in its own layout track so it never covers the workspace. */
+@media (min-width: 801px) and (max-width: 1280px) {
+  #app .workspace.harness-open {
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr) min(var(--harness-width, 380px), 360px);
+  }
+  #app .workspace .harness-panel {
+    position: sticky;
+    grid-column: 3;
+    grid-row: 2;
+    top: var(--sv-header);
+    right: auto;
+    bottom: auto;
+    width: auto;
+    height: calc(100dvh - var(--sv-header));
+  }
+}
+
+@media (max-width: 800px) {
+  #app .workspace.harness-open {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+  }
+  #app .workspace .harness-panel {
+    position: relative;
+    grid-column: 1;
+    grid-row: auto;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    width: 100%;
+    height: min(70dvh, 720px);
+    max-height: 70dvh;
+    box-shadow: none;
+    border-top: 1px solid var(--sv-line);
+  }
+}
+
+/* Final type and navigation pass: one display face, one reading face, one data face. */
+@font-face {
+  font-family: 'Seed Vision Script';
+  src: url('/fonts/seed-vision-script.woff') format('woff');
+  font-display: swap;
+  font-weight: 400;
+}
+#app .workspace :is(.site-brand strong,.page-heading h1,.section-heading h1,.section-heading h2,.prediction-heading h2,.annotation-guide h2,.harness-heading strong,.empty-title) {
+  font-family: var(--sv-heading);
+  font-weight: 400;
+}
+#app .workspace :is(.site-brand small,.breadcrumb,.status-badge,.harness-model,.harness-heading-copy,.harness-actions button,.section-heading p,.prediction-heading p,.annotation-guide p) {
+  font-family: var(--sv-font);
+}
+
+/* The navigation is a single, generous pill with a clear active capsule. */
+#app .workspace .site-navigation {
+  padding: 6px;
+  gap: 4px;
+  border-radius: 999px;
+  border-color: var(--sv-line);
+  box-shadow: 0 4px 18px var(--sv-shadow);
+}
+#app .workspace .site-navigation button {
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-family: var(--sv-font);
+  font-size: 14px;
+}
+#app .workspace .site-navigation button.active { border-radius: 999px; }
+
+/* Keep the assistant header readable at the narrow panel width. */
+#app .workspace .harness-header { align-items: flex-start; }
+#app .workspace .harness-heading { flex: 1 1 auto; min-width: 0; align-items: flex-start; }
+#app .workspace .harness-mark { width: 52px; height: 52px; border-radius: 18px; }
+#app .workspace .harness-heading-copy { display: grid; gap: 6px; min-width: 0; }
+#app .workspace .harness-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#app .workspace .harness-title-row { justify-content: flex-start; }
+#app .workspace .harness-heading-copy strong { font-size: 20px; line-height: 1.15; }
+#app .workspace .harness-model { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#app .workspace .harness-actions { flex: 0 0 auto; padding-top: 3px; }
+#app .workspace .harness-actions button { width: 34px; height: 34px; border-radius: 999px; }
+
+/* Restore the bundled local typefaces across legacy controls as well. */
+#app .workspace .field-control input,
+#app .workspace .inspector-body .step-number,
+#app .workspace .metric-line strong {
+  font-family: var(--sv-font);
+}
+
+/* Keep the model header crisp like the dataset page: use a solid surface
+ * instead of the washed-out translucent botanical panel. */
+#app .workspace .page-heading {
+  background-color: var(--sv-surface);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+#app .workspace .page-heading::before {
+  opacity: .16;
+  filter: none;
+}
+
+/* Compact harness controls: reduce the surrounding card and field footprint
+ * while keeping the controls comfortably tappable. */
+#app .workspace .harness-quick { padding: 8px; border-radius: 14px; gap: 5px; }
+#app .workspace .harness-quick select { height: 32px; min-height: 32px; border-radius: 999px; padding-inline: 10px; font-size: 12px; }
+#app .workspace .harness-settings { padding: 12px 14px 16px; gap: 10px; }
+#app .workspace .harness-field { gap: 4px; }
+#app .workspace .harness-field select,
+#app .workspace .harness-field input { min-height: 34px; border-radius: 10px; padding: 6px 10px; }
+#app .workspace .harness-settings-actions { gap: 6px; }
+
+/* Final desktop compactness override (kept after the base navigation pass). */
+@media(min-width:801px) {
+ :root { --sv-header: 62px; }
+ #app .workspace .site-header { height: var(--sv-header); min-height: var(--sv-header); padding-inline: 18px; gap: 14px; }
+ #app .workspace .site-brand { min-width: 196px; gap: 8px; }
+ #app .workspace .brand-symbol { width: 38px; height: 40px; border-radius: 10px; }
+ #app .workspace .brand-symbol svg { width: 22px; height: 22px; }
+ #app .workspace .site-brand strong { font-size: 18px; line-height: 1.25; }
+ #app .workspace .site-brand small { margin-top: 3px; font-size: 7px; letter-spacing: .8px; }
+ #app .workspace .site-navigation { padding: 3px; gap: 2px; border-radius: 999px; }
+ #app .workspace .site-navigation button { min-height: 36px; padding: 7px 12px; gap: 6px; border-radius: 999px; font-size: 13px; }
+ #app .workspace .site-navigation button > svg { width: 15px; height: 15px; }
+ #app .workspace .header-actions { gap: 6px; }
+ #app .workspace .harness-toggle { min-height: 32px; padding: 6px 9px; font-size: 11px; }
+ #app .workspace .locale-switch { height: 32px; }
+ #app .workspace .locale-option { min-width: 26px; font-size: 11px; }
+}
+
+
+/* ── Harness 头部：面板拖窄时文字不能压到右侧按钮上 ──────────────────────
+   根因：.harness-heading-copy strong 早先被设成 overflow: visible + nowrap。
+   面板一拖窄，它的盒子被压缩到几十像素，文字却继续画到盒子外面，
+   正好盖住 .harness-actions 的齿轮 / 关闭图标（截图里「Harness助手」叠在图标上）。
+   修法：让标题在盒子里省略号收尾；
+   再用容器查询按「面板自身宽度」收紧字号与按钮 —— 媒体查询看不到用户拖出来的宽度。
+   （注：头部那个常驻状态胶囊已按用户要求删除，所以这里不再有 .harness-status 的收缩规则。） */
+#app .workspace .harness-panel { container-type: inline-size; container-name: harness; }
+#app .workspace .harness-heading-copy strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#app .workspace .harness-title-row { min-width: 0; }
+
+@container harness (max-width: 360px) {
+  #app .workspace .harness-header { padding: 12px 11px; column-gap: 8px; }
+  #app .workspace .harness-heading { gap: 8px; }
+  #app .workspace .harness-mark { width: 34px; height: 34px; flex-basis: 34px; border-radius: 11px; }
+  #app .workspace .harness-mark svg { width: 16px; height: 16px; }
+  #app .workspace .harness-heading-copy strong { font-size: 15px; }
+  #app .workspace .harness-actions { grid-template-columns: repeat(4, 26px); gap: 2px; padding-top: 2px; }
+  #app .workspace .harness-actions button { width: 26px; height: 26px; border-radius: 7px; }
+  #app .workspace .harness-actions button svg { width: 13px; height: 13px; }
+}

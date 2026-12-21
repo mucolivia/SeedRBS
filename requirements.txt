@@ -1,0 +1,38 @@
+# 种子视觉实验室 · Python 依赖
+#
+# 适用 Python 3.10–3.12（本项目在 3.11.15 上验证）。
+#
+# 安装：
+#   pip install -r requirements.txt
+#
+# GPU 说明：
+#   torch 必须与你的 CUDA 版本匹配。下面给的是 CUDA 11.8 的官方源，
+#   其它版本请先按 https://pytorch.org/get-started/locally/ 装好 torch，再回来装剩下的。
+#   RTX 40 系建议 CUDA 12.x：
+#     pip install torch --index-url https://download.pytorch.org/whl/cu121
+#
+# 用途对应：
+#   ultralytics  → yolo_train.py / yolo_predict.py / evaluate_stage_test.py / repro_train.py
+#   opencv numpy → yolo_predict.py / measure_prediction.py
+#   matplotlib pandas → plot_manhattan.py（GWAS 曼哈顿图）
+#   openpyxl     → build_edfa_groups.py / check_edfa_groups.py
+#   labelme      → 「调起桌面程序」标注方式（浏览器内标注不需要）
+
+# ── 训练与推理 ──
+torch>=2.0
+torchvision>=0.15
+ultralytics>=8.2
+
+# ── 图像与数据处理 ──
+opencv-python>=4.8
+numpy>=1.24
+pandas>=2.0
+
+# ── 绘图（GWAS 曼哈顿图）──
+matplotlib>=3.7
+
+# ── Excel 导出（EDFA 分组表）──
+openpyxl>=3.1
+
+# ── 桌面标注工具（可选，仅「调起 LabelMe」方式需要）──
+labelme<7

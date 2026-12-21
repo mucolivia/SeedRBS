@@ -1,0 +1,37 @@
+{
+  "name": "seed-vision-lab",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Seed Vision Lab - Seed-RBS: image annotation, incremental model training, seed phenotyping and GWAS workbench",
+  "license": "AGPL-3.0-only",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "start": "vite preview --config vite.config.js",
+    "test": "node --test",
+    "tools:mcp": "node seedToolServer.js",
+    "fonts:charset": "python tools/collect-font-chars.py .",
+    "fonts": "python tools/subset-fonts.py . font-charset.txt",
+    "audit:paths": "node tools/audit-absolute-paths.mjs",
+    "fix:paths": "node tools/rewrite-python-paths.mjs --apply",
+    "package": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/package.ps1"
+  },
+  "dependencies": {
+    "csv-parse": "^7.0.3",
+    "idb": "^8.0.4",
+    "konva": "^10.9.0",
+    "lucide-vue-next": "^0.577.0",
+    "vue": "^3.5.42",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.8",
+    "fake-indexeddb": "^6.2.6",
+    "vite": "^8.3.0"
+  }
+}

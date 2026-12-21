@@ -1,0 +1,24 @@
+{
+  "scope": "Independent tool feasibility tests. Never runs the original/root training manifests.",
+  "experiments": [
+    {"id":"T01-PREPARE","command":"\"python\" -m seed_tools.experiments.prepare --workspace \"workspace\" --campaign output/seed-tools-validation-20261114","cwd":".","timeout":90,"successPattern":"PREPARE PASS"},
+    {"id":"T02-SELECTION","command":"\"python\" -m unittest seed_tools.tests.test_algorithms.SelectionTests -v","cwd":".","timeout":120},
+    {"id":"T03-BALANCE","command":"\"python\" -m unittest seed_tools.tests.test_algorithms.BalanceTests -v","cwd":".","timeout":120},
+    {"id":"T04-SEEDSAM","command":"\"python\" -m unittest seed_tools.tests.test_algorithms.SeedSamTests -v","cwd":".","timeout":120},
+    {"id":"T05-MCL","command":"\"python\" -m unittest seed_tools.tests.test_algorithms.MclTests -v","cwd":".","timeout":120},
+    {"id":"T06-SERVICE","command":"\"python\" -m unittest seed_tools.tests.test_service -v","cwd":".","timeout":120},
+    {"id":"T07-REAL-REPLAY","command":"\"python\" -m seed_tools.experiments.replay_real --campaign output/seed-tools-validation-20261114","cwd":".","timeout":180,"successPattern":"REAL REPLAY PASS"},
+    {"id":"T08-NEURAL","command":"\"python\" -m seed_tools.experiments.neural_probe --workspace \"workspace\" --campaign output/seed-tools-validation-20261114","cwd":".","timeout":480,"successPattern":"NEURAL PROBE PASS"},
+    {"id":"T09-MCP","command":"node seed_tools/experiments/mcp_contract.mjs output/seed-tools-validation-20261114","cwd":".","timeout":180,"successPattern":"MCP CONTRACT PASS"},
+    {"id":"T10-REGRESSION","command":"npm test","cwd":".","timeout":240},
+    {"id":"T11-BUILD","command":"npm run build","cwd":".","timeout":180},
+    {"id":"P01","command":"node seed_tools/experiments/pilot.mjs --campaign output/seed-tools-validation-20261114 --task P01","cwd":".","timeout":390},
+    {"id":"P02","command":"node seed_tools/experiments/pilot.mjs --campaign output/seed-tools-validation-20261114 --task P02","cwd":".","timeout":390},
+    {"id":"P03","command":"node seed_tools/experiments/pilot.mjs --campaign output/seed-tools-validation-20261114 --task P03","cwd":".","timeout":390},
+    {"id":"P04","command":"node seed_tools/experiments/pilot.mjs --campaign output/seed-tools-validation-20261114 --task P04","cwd":".","timeout":390},
+    {"id":"P05","command":"node seed_tools/experiments/pilot.mjs --campaign output/seed-tools-validation-20261114 --task P05","cwd":".","timeout":390},
+    {"id":"P06","command":"node seed_tools/experiments/pilot.mjs --campaign output/seed-tools-validation-20261114 --task P06","cwd":".","timeout":390},
+    {"id":"P07","command":"node seed_tools/experiments/pilot.mjs --campaign output/seed-tools-validation-20261114 --task P07","cwd":".","timeout":390},
+    {"id":"P08","command":"node seed_tools/experiments/pilot.mjs --campaign output/seed-tools-validation-20261114 --task P08","cwd":".","timeout":390}
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "schema": "phenotype_sample_v1",
+  "kind": "grade",
+  "modelId": "paper:A4:s18",
+  "model": "A4_F3D_MCLv3.1",
+  "sourceFeatures": "workspace/data/measurements/GL-20261120/features.csv",
+  "metric": "equivalent_diameter_mm",
+  "traits": [
+    "equivalent_diameter_mm",
+    "feret_max_mm",
+    "feret_min_mm"
+  ],
+  "unit": "mm",
+  "normalize": false,
+  "band": {
+    "min": 1.7,
+    "max": 1.9,
+    "unit": "mm",
+    "inside": 12,
+    "total": 48,
+    "ratio": 0.25,
+    "percent": 25.0
+  },
+  "instanceRows": 48,
+  "scaleBar": {
+    "px_per_mm_median": 93.0,
+    "px_per_mm_min": 93.0,
+    "px_per_mm_max": 94.0,
+    "varies": true,
+    "detected": true,
+    "note": "逐图定标；不同拍摄距离的 px/mm 不同，mm 列已按各自图的系数换算。"
+  },
+  "image": "A4-s18-grade-mm.jpg",
+  "note": "x 轴是毫米，不是像素 —— 这批图有自动检出的红色 1000um 比例尺。"
+}

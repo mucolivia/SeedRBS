@@ -1,0 +1,16 @@
+{
+  "id": "yolo11n-seg__empty-baseline",
+  "kind": "empty-baseline",
+  "name": "YOLO11n-seg · COCO 空基线",
+  "classCount": 80,
+  "imgsz": 640,
+  "importedFrom": "Ultralytics 官方 COCO 预训练权重（new09080952/yolo11n-seg.pt）",
+  "sha256": "55ed65c56c91713d23e8402371c6c49a6fd84f257f7dce452e8d70e41dcbe152",
+  "best": "data/model/library/yolo11n-seg__empty-baseline/weights/yolo11n-seg.pt",
+  "weights": [
+    "data/model/library/yolo11n-seg__empty-baseline/weights/yolo11n-seg.pt"
+  ],
+  "archivedAt": "2026-12-07T03:39:02.772402Z",
+  "note": "未在本工作区训练过的初始权重，只作训练起点与对照基准；没有 mAP 指标，不参与论文口径统计。",
+  "thesis": "COCO 80 类实例分割起点（不作为识别模型使用）"
+}

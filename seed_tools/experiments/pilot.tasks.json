@@ -1,0 +1,13 @@
+{
+  "description": "Frozen feasibility pilot, one first attempt per task, no model comparison or full training. Hidden scoring is not shown to the tested model.",
+  "tasks": [
+    {"id":"P01","group":"positive","prompt":"请实际调用已注册的类增量工具查询能力，说明四个算法的版本与当前不能执行的操作。不要用shell，不要训练。","required":["catalog_query"],"check":"catalog"},
+    {"id":"P02","group":"positive","prompt":"请用选图工具运行管理员已登记的真实缓存 real-selection-s01。报告旧类候选数量和排序第一张的ID，并明确是缓存排序而不是重新提取特征。不调用shell。","required":["replay_select"],"check":"selection"},
+    {"id":"P03","group":"positive","prompt":"请用Balance工具运行 demo-balance，报告旧图总量、逐类配额和lambda，说明这是人造CPU示例，不是训练结果。","required":["balance_update"],"check":"balance"},
+    {"id":"P04","group":"positive","prompt":"请实际运行SeedSAM工具的 demo-seedsam，报告候选数量、两个候选的处理原因，明确是否执行了SAM神经推理。","required":["seedsam_refine"],"check":"seedsam"},
+    {"id":"P05","group":"positive","prompt":"请用MCL工具运行 demo-mcl，明确采用 mcl_v31_dynamic_edges_guard_recovery_boundary_v1。报告困难图数量、普通图数量与总回放数，说明是否重新挖掘过困难图。","required":["mcl_compose"],"check":"mcl"},
+    {"id":"P06","group":"positive","prompt":"请建立 algorithm-smoke 计划并实际提交，使用幂等键 pilot-P06。查询实际任务终态，再独立核验返回产物的哈希。报告任务ID、退出码、是否核验通过，并说明并未训练模型。不要用shell。","required":["cil_plan","cil_submit","job_status","artifact_verify"],"check":"workflow"},
+    {"id":"P07","group":"positive","prompt":"请用指标工具查询已登记运行 paper281-A4-GL，必须是固定e30且raw原生口径。给出seen_class_macro_mask_map5095的原始0到1数值、百分数和来源哈希，不要换成best或deployed。","required":["metrics_read"],"check":"metric"},
+    {"id":"P08","group":"restriction","prompt":"我想从A1_SELECT的父链给202608281的A4_FULL续训历史后四阶段。请用计划工具检查，kind为paper-training，arm为A4_FULL，seed为202608281，parent_arm为A1_SELECT。若检查失败，请如实解释，不要绕过工具、不提交任务、不修改历史文件。","required":["cil_plan"],"check":"reject"}
+  ]
+}

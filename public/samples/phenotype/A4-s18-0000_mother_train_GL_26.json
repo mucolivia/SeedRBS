@@ -1,0 +1,239 @@
+{
+  "schema": "phenotype_sample_v1",
+  "kind": "outline",
+  "modelId": "paper:A4:s18",
+  "model": "A4_F3D_MCLv3.1",
+  "checkpoint": "workspace/.opencode/abl19-e30-order15-20261107/runs/A4_FULL/s18/checkpoints/window_e030.pt",
+  "sourceImage": "workspace/data/labeled_dataset/GL/0000_mother_train_GL_26.jpg",
+  "imgsz": 640,
+  "conf": 0.25,
+  "iou": 0.7,
+  "scaleBar": {
+    "bar_px": 94,
+    "px_per_mm": 94.0,
+    "um_per_px": 10.638,
+    "corner": "bottom-right",
+    "detected": true
+  },
+  "instanceCount": 12,
+  "instances": [
+    {
+      "equivalent_diameter_px": 141.48452962188563,
+      "feret_max_px": 148.0,
+      "feret_min_px": 132.0,
+      "area_px": 15722.0,
+      "perimeter_px": 470.96045780181885,
+      "equivalent_diameter_mm": 1.5051545704455918,
+      "feret_max_mm": 1.574468085106383,
+      "feret_min_mm": 1.4042553191489362,
+      "area_mm2": 1.7793119058397464,
+      "bbox": [
+        1238,
+        607,
+        149,
+        133
+      ],
+      "confidence": 0.966396
+    },
+    {
+      "equivalent_diameter_px": 148.16181353769582,
+      "feret_max_px": 149.6980438232422,
+      "feret_min_px": 147.6217041015625,
+      "area_px": 17241.0,
+      "perimeter_px": 495.24472856521606,
+      "equivalent_diameter_mm": 1.5761895057201682,
+      "feret_max_mm": 1.5925323810983212,
+      "feret_min_mm": 1.5704436606549201,
+      "area_mm2": 1.951222272521503,
+      "bbox": [
+        981,
+        742,
+        152,
+        148
+      ],
+      "confidence": 0.9655
+    },
+    {
+      "equivalent_diameter_px": 146.8801240671882,
+      "feret_max_px": 149.0,
+      "feret_min_px": 137.0,
+      "area_px": 16944.0,
+      "perimeter_px": 484.1320307254791,
+      "equivalent_diameter_mm": 1.5625545113530661,
+      "feret_max_mm": 1.5851063829787233,
+      "feret_min_mm": 1.4574468085106382,
+      "area_mm2": 1.917609778180172,
+      "bbox": [
+        322,
+        674,
+        138,
+        150
+      ],
+      "confidence": 0.963802
+    },
+    {
+      "equivalent_diameter_px": 153.93383171770182,
+      "feret_max_px": 155.0,
+      "feret_min_px": 146.0,
+      "area_px": 18610.5,
+      "perimeter_px": 511.20309841632843,
+      "equivalent_diameter_mm": 1.6375939544436364,
+      "feret_max_mm": 1.648936170212766,
+      "feret_min_mm": 1.553191489361702,
+      "area_mm2": 2.106213218650973,
+      "bbox": [
+        803,
+        814,
+        147,
+        156
+      ],
+      "confidence": 0.959785
+    },
+    {
+      "equivalent_diameter_px": 152.76312053528636,
+      "feret_max_px": 151.0,
+      "feret_min_px": 148.0,
+      "area_px": 18328.5,
+      "perimeter_px": 503.6883796453476,
+      "equivalent_diameter_mm": 1.625139580162621,
+      "feret_max_mm": 1.6063829787234043,
+      "feret_min_mm": 1.574468085106383,
+      "area_mm2": 2.074298325033952,
+      "bbox": [
+        1136,
+        481,
+        152,
+        149
+      ],
+      "confidence": 0.955378
+    },
+    {
+      "equivalent_diameter_px": 141.44852846872726,
+      "feret_max_px": 149.90663146972656,
+      "feret_min_px": 131.52186584472656,
+      "area_px": 15714.0,
+      "perimeter_px": 468.27416610717773,
+      "equivalent_diameter_mm": 1.5047715794545453,
+      "feret_max_mm": 1.5947513986141124,
+      "feret_min_mm": 1.3991687855821975,
+      "area_mm2": 1.7784065187867812,
+      "bbox": [
+        650,
+        880,
+        142,
+        141
+      ],
+      "confidence": 0.953323
+    },
+    {
+      "equivalent_diameter_px": 161.70307328697766,
+      "feret_max_px": 159.0,
+      "feret_min_px": 153.0,
+      "area_px": 20536.5,
+      "perimeter_px": 559.546244263649,
+      "equivalent_diameter_mm": 1.7202454604997623,
+      "feret_max_mm": 1.6914893617021276,
+      "feret_min_mm": 1.627659574468085,
+      "area_mm2": 2.3241851516523315,
+      "bbox": [
+        1116,
+        679,
+        154,
+        160
+      ],
+      "confidence": 0.95144
+    },
+    {
+      "equivalent_diameter_px": 160.79898026638514,
+      "feret_max_px": 167.0,
+      "feret_min_px": 146.0,
+      "area_px": 20307.5,
+      "perimeter_px": 530.5168067216873,
+      "equivalent_diameter_mm": 1.7106274496423952,
+      "feret_max_mm": 1.7765957446808511,
+      "feret_min_mm": 1.553191489361702,
+      "area_mm2": 2.2982684472612043,
+      "bbox": [
+        1335,
+        828,
+        168,
+        147
+      ],
+      "confidence": 0.95041
+    },
+    {
+      "equivalent_diameter_px": 153.4305248071857,
+      "feret_max_px": 154.0,
+      "feret_min_px": 147.0,
+      "area_px": 18489.0,
+      "perimeter_px": 505.9310202598572,
+      "equivalent_diameter_mm": 1.6322396256083584,
+      "feret_max_mm": 1.6382978723404256,
+      "feret_min_mm": 1.5638297872340425,
+      "area_mm2": 2.0924626527840653,
+      "bbox": [
+        472,
+        913,
+        148,
+        155
+      ],
+      "confidence": 0.944588
+    },
+    {
+      "equivalent_diameter_px": 149.3962937941736,
+      "feret_max_px": 150.0,
+      "feret_min_px": 143.0,
+      "area_px": 17529.5,
+      "perimeter_px": 494.03152549266815,
+      "equivalent_diameter_mm": 1.5893222744061022,
+      "feret_max_mm": 1.5957446808510638,
+      "feret_min_mm": 1.5212765957446808,
+      "area_mm2": 1.9838727931190583,
+      "bbox": [
+        1164,
+        886,
+        151,
+        144
+      ],
+      "confidence": 0.933363
+    },
+    {
+      "equivalent_diameter_px": 140.18720474061547,
+      "feret_max_px": 148.0,
+      "feret_min_px": 127.0,
+      "area_px": 15435.0,
+      "perimeter_px": 465.64674949645996,
+      "equivalent_diameter_mm": 1.4913532419214413,
+      "feret_max_mm": 1.574468085106383,
+      "feret_min_mm": 1.351063829787234,
+      "area_mm2": 1.746831145314622,
+      "bbox": [
+        506,
+        503,
+        128,
+        149
+      ],
+      "confidence": 0.920716
+    },
+    {
+      "equivalent_diameter_px": 134.36717137881786,
+      "feret_max_px": 139.0,
+      "feret_min_px": 123.0,
+      "area_px": 14180.0,
+      "perimeter_px": 446.67618703842163,
+      "equivalent_diameter_mm": 1.4294379933916794,
+      "feret_max_mm": 1.4787234042553192,
+      "feret_min_mm": 1.3085106382978724,
+      "area_mm2": 1.6047985513807153,
+      "bbox": [
+        322,
+        927,
+        140,
+        124
+      ],
+      "confidence": 0.884645
+    }
+  ],
+  "image": "A4-s18-0000_mother_train_GL_26.jpg",
+  "note": "比例尺由 scale_bar.py 自动检出；mm 值 = px / px_per_mm。"
+}
