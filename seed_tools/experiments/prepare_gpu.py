@@ -1,10 +1,11 @@
-"""Admin-only registration of the user-authorized real GPU tool trial."""
+"""Register the local GPU evaluation and training examples."""
 import json
 from pathlib import Path
 import shutil
 import sys
 
 from seed_tools.gpu_jobs import sha
+from seed_tools.algorithms.seedsam_config import A4_PATH
 from seed_tools.neural_runtime import write
 from seed_tools.protocol import NAMES
 
@@ -37,15 +38,14 @@ def main():
         image=sorted((panel_dir/'images').glob(f'd{i:02d}__*.jpg'))[0]
         panel.append(record(image,panel_dir/'labels'/(image.stem+'.txt')))
     sam=WORKSPACE/'F系列_边界精修/权重/mobile_sam.pt'
-    sources=[WORKSPACE/'.opencode/hb19-mclv3-gl-s281-20261111/mcl.py',
-        WORKSPACE/'.opencode/hb19-last4-floor70-exec-20261110/semantic_route.py',
+    sources=[WORKSPACE/'.opencode/hb19-last4-floor70-exec-20261110/semantic_route.py',
         WORKSPACE/'过程结果/CIL_20260910/h_series/h_final_train.py',
         WORKSPACE/'过程结果/CIL_20260910/h_series/h_final_eval.py',
         WORKSPACE/'.opencode/hb19-relabel-3seed-20261109/compat/instance_region_kd.py',
         WORKSPACE/'F系列_边界精修/算法/f03d_common.py',stage/'cnn/route_contexts.json',manifest,parent,sam,
         WORKSPACE/'F系列_边界精修/过程结果/F3d_conservative_20261014/selection/select_v1/frozen_config.json']
     # Pin all code executed by the real GPU jobs. No changes while jobs are running.
-    sources+=list((APP/'seed_tools/algorithms').glob('*.py'))+[APP/'seed_tools/gpu_jobs.py',APP/'seed_tools/neural_runtime.py']
+    sources+=list((APP/'seed_tools/algorithms').glob('*.py'))+[A4_PATH,APP/'seed_tools/gpu_jobs.py',APP/'seed_tools/neural_runtime.py']
     protected={str(p):sha(p) for p in sources}
     base={'workspace':str(WORKSPACE),'campaign':str(CAMPAIGN),'parent':str(parent),'parent_sha256':sha(parent),
         'sam_weight':str(sam),'selection_manifest':str(manifest),'contexts':str(stage/'cnn/route_contexts.json'),
@@ -53,7 +53,7 @@ def main():
         'sam_images':[panel[i] for i in (3,17,18)],'protected_files':protected,
         'seed':202608281,'epochs':30,'early_stopping':False,'replay_total':70,
         'evaluation_scope':'19 images; engineering acceptance only; not original730-panel',
-        'authorization':'User: 完整训练提交、自动 SAM 推理和 MCL 神经挖掘尚未开放。也跑一下，看看能不能调用tool来跑',
+        'authorization':'Registered local GPU tasks, one execution per task ID',
         'mining_input':str(CAMPAIGN/'MCL31-MINE/mining.json')}
     tasks=[('SAM-INFER','sam-infer',[],180),('MCL31-MINE','mcl-mine',['SAM-INFER'],480),
            ('TRAIN-SMOKE','train-smoke',['MCL31-MINE'],480),('TRAIN30-GL','train30',['TRAIN-SMOKE'],7200)]

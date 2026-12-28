@@ -1,4 +1,4 @@
-"""26 类 A3_F3D 原流程（仅改 NC）—— 前端训练入口。
+"""模型工作台训练脚本。模型库权重和所选数据集使用 dataset_training，历史清单使用 runner。
 
 本文件是页面上「开始训练」实际调用的脚本。依据
 `26类A3_F3D_原流程仅改NC_前端训练修改指导_20261129.md`。
@@ -13,7 +13,7 @@ TrainingWorkbench.vue::requestBody()
   → 原训练器、结构 CNN、联合选图、WholeBalance/IRPD、原完整评价器
 ```
 
-## 本文件只做四件事
+## 历史清单模式的校验
 
 1. **在 import 原模块之前**把 `H_CLASSES` 设成本次 26 类顺序。
    原 `h_final_train`、`h_unified_selection`、`h_final_features`、`h_final_eval`
@@ -79,10 +79,8 @@ def build_parser() -> argparse.ArgumentParser:
         description="26 类 A3_F3D 原流程（仅改 NC）训练入口",
         formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dataset", required=False, default="",
-                        help="⚠️ 仅用于显示。A3 的**划分与成员一律按五份历史清单恢复**"
-                             "（2868训/793验/90测），**不采用**这个数据集的 train/val/test 重划结果。"
-                             "见指导 20261129 §4.1。")
-    parser.add_argument("--order", required=True, help="完整 26 类学习顺序，逗号分隔")
+                        help="模型库续训的数据根目录；严格复现使用冻结清单。")
+    parser.add_argument("--order", required=True, help="学习顺序，逗号分隔")
     parser.add_argument("--out", required=True, help="输出目录（训练时必须全新）")
     parser.add_argument("--init", default=str(sources.COCO_WEIGHT),
                         help="首类起点权重。§4.1 只接受固定 SHA 的 yolo11n-seg.pt")
@@ -153,6 +151,19 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     order = [name.strip() for name in args.order.split(",") if name.strip()]
+    if args.allow_nontrivial_init and args.dataset and Path(args.dataset).is_dir():
+        errors = module_errors(args)
+        if errors:
+            parser.error('；'.join(errors))
+        if args.smoke:
+            parser.error('历史流程的 smoke 参数不能用于模型库续训')
+        from tools.a4_repro import dataset_training
+        result = dataset_training.run(args, order)
+        if args.json_out:
+            Path(args.json_out).write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
+        else:
+            print(json.dumps(result, ensure_ascii=True))
+        return 0
 
     # ── ② 顺序身份（逐项，硬失败）──────────────────────────────
     #

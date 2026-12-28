@@ -450,7 +450,7 @@ function requestBody() {
   // （旧默认是 0.001，那会让 lr(e30) 与 §3 记录的 0.000245 对不上。）
   const body = {
     mode: 'sequential',
-    model: linkedOn.value ? STRICT_A3_START_ID : props.selectedModel.id,
+    model: linkedOn.value && !treeId.value ? STRICT_A3_START_ID : props.selectedModel.id,
     order: [...order.value],
     // 四个模块开关：前三个由后端推导训练臂，mcl 单独一项
     modules: { balance: balanceOn.value, selector: modules.selector, seedSam: modules.seedSam },

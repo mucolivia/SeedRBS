@@ -19,9 +19,15 @@ def allocate(total, scores, capacities, routes):
     return result
 
 
+def replay_budget(current_count, old_count, minimum=70):
+    if type(minimum) is not int or minimum < 70:
+        raise ValueError('Replay minimum must be at least 70')
+    return max(minimum, old_count, round(current_count * .5)) if old_count else 0
+
+
 class Controller:
     def __init__(self, payload):
-        self.routes = payload['names']
+        self.routes = list(payload['names'])
         self.stage = payload['stage']
         if len(set(self.routes)) != len(self.routes) or self.stage not in self.routes:
             raise ValueError('Unique global class mapping and valid stage required')
@@ -34,13 +40,22 @@ class Controller:
             raise ValueError('Exactly the old-class candidate capacities are required')
         self.contexts = payload.get('contexts', {})
         self.enabled = payload.get('enabled', True)
+        self.minimum = payload.get('replay_minimum', 70)
+        self.paper_pair = payload.get('paper_pair', True)
+        initial = float(payload.get('lambda0', 30. if self.enabled else 0.))
+        if not 0 <= initial <= 100 or (not self.enabled and initial != 0):
+            raise ValueError('Balance off requires lambda0=0; otherwise lambda0 must be in [0,100]')
         identity = {k: payload[k] for k in ('names', 'stage', 'current_count', 'capacities')}
         identity['enabled'] = self.enabled
+        if self.enabled and initial != 30.:
+            identity['lambda0'] = initial
+        if self.minimum != 70 or not self.paper_pair:
+            identity.update(replay_minimum=self.minimum, paper_pair=self.paper_pair)
         self.identity = identity
         state = copy.deepcopy(payload.get('state') or {})
         if state and state.get('identity') != identity:
             raise ValueError('Controller state belongs to a different stage/configuration')
-        self.lambdas = state.get('lambdas', {str(self.routes.index(d)): 30. if self.enabled else 0.
+        self.lambdas = state.get('lambdas', {str(self.routes.index(d)): initial
                                              for d in self.domains})
         if set(self.lambdas) != {str(self.routes.index(d)) for d in self.domains}:
             raise ValueError('Incomplete lambda state')
@@ -58,8 +73,12 @@ class Controller:
         scores={d:1. for d in self.domains}
         if metrics:
             per_class=metrics['per_class']
-            for d in self.domains + [self.stage]:
-                if d not in per_class or any(not 0 <= per_class[d][m] <= 1 for m in ('mAP50-95','AP95')):
+            bootstrap = (self.previous is None and self.stage in metrics.get('not_measured', [])
+                         and metrics.get('source') == 'parent_checkpoint_evaluated_on_current_stage_panel')
+            for d in self.domains + ([] if bootstrap else [self.stage]):
+                if not isinstance(per_class.get(d), dict) or any(
+                        not isinstance(per_class[d].get(m), (int, float)) or not 0 <= per_class[d][m] <= 1
+                        for m in ('mAP50-95','AP95')):
                     raise ValueError('Complete 0..1 per-class feedback required')
             if self.reference is None:self.reference=copy.deepcopy(per_class)
             losses={d:max(0.,self.reference[d]['mAP50-95']-per_class[d]['mAP50-95'])
@@ -71,9 +90,9 @@ class Controller:
                 structure=self.contexts.get(domain,{}).get('prediction',[0.,0.,0.])
                 small=max(0.,min(1.,float(structure[2])))
                 scores[domain]=1.+10*losses[domain]+.25*small
-                if self.stage=='HG' and domain=='HL':scores[domain]*=1.2
+                if self.paper_pair and self.stage=='HG' and domain=='HL':scores[domain]*=1.2
             worst=max(losses.values(),default=0.)
-            new_ap=per_class[self.stage]['mAP50-95']
+            new_ap=None if bootstrap else per_class[self.stage]['mAP50-95']
             # In this protocol ratio min=max=.5: quota/lambda adapt, NOT total ratio.
             if worst>.01:
                 reasons.append('old_domain_drop_increase_total_replay')
@@ -94,7 +113,7 @@ class Controller:
             self.previous=copy.deepcopy(metrics)
         else:
             reasons.append('bootstrap_whole_replay_ratio_0.5_nonzero_D7A_candidate')
-        count=max(70,len(self.domains),int(round(self.current_count*.5))) if self.domains else 0
+        count=replay_budget(self.current_count, len(self.domains), self.minimum)
         if sum(self.capacities.values()) < count:
             raise ValueError('INSUFFICIENT_CAPACITY: no silent replay underfill')
         quotas=allocate(count,scores,self.capacities,self.routes)

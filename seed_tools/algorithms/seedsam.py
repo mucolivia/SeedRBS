@@ -1,6 +1,8 @@
-"""F3d cached decision core, including semantic HG route. Never receives GT."""
+"""F3d pixel decisions shared by the cached tool and full inference. No GT inputs."""
 import cv2
 import numpy as np
+
+from .seedsam_config import A4
 
 VERSION = "f3d_semantic_hg_band1_20261110"
 
@@ -42,10 +44,19 @@ def conservative_mask(sam, field, *, t_add=None, t_keep=None, band=0,
     return (sam & ~remove) | add, 'ok'
 
 
+def correct(sam, field, frozen, soft_valid, safe_ok, name):
+    if not safe_ok:
+        return (field > A4.soft_threshold if soft_valid else frozen), 'soft_or_frozen_fallback'
+    if name == 'HG':
+        return sam, 'hg_sam_only'
+    return conservative_mask(sam, field, t_keep=A4.t_keep, t_add=A4.t_add,
+                             band=A4.band_px, reject_ratio=A4.max_modify_ratio)
+
+
 def refine(payload):
     names = payload['names']
-    if len(set(names)) != len(names) or names.count('HG') != 1 or names.count('Cucumber') != 1:
-        raise ValueError('Unique semantic mapping with HG and Cucumber required')
+    if not names or len(set(names)) != len(names) or not all(isinstance(n, str) and n.strip() for n in names):
+        raise ValueError('Unique, nonempty class names required')
     candidates = payload['candidates']
     output = []
     for candidate in candidates:
@@ -64,15 +75,9 @@ def refine(payload):
             raise ValueError('Invalid frozen candidate')
         if candidate['safe_ok'] and not sam.any():
             raise ValueError('safe_ok cannot be true for an empty SAM mask')
-        if not candidate['safe_ok']:
-            value = field > .5 if candidate['soft_valid'] else frozen
-            reason = 'soft_or_frozen_fallback'
-        elif names[cls] == 'HG':
-            value, reason = sam, 'hg_sam_only'
-        else:
-            value, reason = conservative_mask(sam, field, t_keep=.15, t_add=.75, band=1, reject_ratio=.05)
+        value, reason = correct(sam, field, frozen, candidate['soft_valid'], candidate['safe_ok'], names[cls])
         output.append({k: candidate[k] for k in ('id','class_id','box','confidence')}
-                      | {'mask': value.astype(int).tolist(), 'reason': reason, 'band': 1})
+                      | {'mask': value.astype(int).tolist(), 'reason': reason, 'band': A4.band_px})
     return {'algorithm_version': VERSION, 'mode': 'cached_decision', 'candidates': output,
             'candidate_count': len(output), 'gt_used': False, 'sam_inference_executed': False,
             'candidate_attributes_unchanged': True}

@@ -1,63 +1,58 @@
-# 类增量工具使用说明
+# Seed-RBS 类增量工具
 
-版本为 0.1.0。四个模块已提供 Python 接口、命令行接口和 MCP 工具。接口不会修改历史源码、数据、权重或冻结训练清单。根据用户追加授权，现增加只针对已登记任务的真实 GPU 提交，详见 [execution.md](execution.md)。历史训练协议仍不重启，未登记的训练不接受。
+`seed_tools` 提供选图回放、Balance、SeedSAM 和 MCL 的 Python 接口、命令行工具和 MCP 服务。可以先用内置样例查看输入和返回值，再换成自己的数据。
 
-## 开始调用
+## 选择入口
 
-先调用 `catalog_query({})` 查看版本，再用 `module_help({"module":"replay_select"})` 读取对应模块说明。DSH 中的名称带前缀，例如 `mcp__seed_cil__replay_select`。其他 MCP 客户端可以运行 `npm run tools:mcp`，传输方式为 stdio。
+| 任务 | 入口 | 主要输出 |
+| --- | --- | --- |
+| 为已有模型增加类别 | [模型工作台与训练脚本](balance.md) | 阶段权重、验证指标和回放记录 |
+| 用已有模型和训练图准备回放 | [选图与回放](selection.md) | 图像、标注、来源清单和候选排序 |
+| 比较原生掩膜与精修掩膜 | [SeedSAM 评价](seedsam.md) | 逐类 AP、掩膜 mAP 和精修记录 |
+| 在训练窗口之间更新困难图 | [MCL](mcl.md) | 困难图名单及各类配额 |
 
-在 Seeds_app 目录运行以下命令。Python 需要 NumPy、PyTorch 和 OpenCV，具体解释器由配置文件的 `python` 或 `SEED_TOOLS_PYTHON` 指定。
+## 运行内置样例
 
-```powershell
+在项目根目录使用装有 NumPy、PyTorch 和 OpenCV 的 Python 环境。先列出当前版本、样例和已登记的本地数据：
+
+```bash
 python -m seed_tools.cli call catalog_query
+```
+
+将下面的内容保存为 UTF-8 文件 `request.json`：
+
+```json
+{"fixture_id":"demo-balance"}
+```
+
+```bash
+python -m seed_tools.cli call balance_update --input request.json
+```
+
+查看返回的 `result.action`。这个样例的 `replay_total` 为 70，`domain_quotas` 列出各旧类的回放张数，`lambda_by_class` 列出蒸馏权重。连续更新时，将 `result.state` 传给同一阶段的下一次调用。
+
+下列命令在 Bash 中可直接运行。也可以把每条命令的 JSON 参数保存到文件，使用上面的 `--input` 写法。
+
+```bash
 python -m seed_tools.cli call replay_select --json '{"fixture_id":"demo-selection"}'
 python -m seed_tools.cli call balance_update --json '{"fixture_id":"demo-balance"}'
 python -m seed_tools.cli call seedsam_refine --json '{"fixture_id":"demo-seedsam"}'
 python -m seed_tools.cli call mcl_compose --json '{"fixture_id":"demo-mcl","version":"mcl_v31_dynamic_edges_guard_recovery_boundary_v1"}'
 ```
 
-PowerShell 与 Python 版本可能影响命令行内引号，正式脚本可将参数写进 JSON 文件，使用 `--input request.json`。文件内容是工具参数对象，不是 shell 命令。返回的 `ok=false` 会使 CLI 以非零码退出。
+这些样例在 CPU 上处理合成输入。`replay_select` 对已有特征排序，`seedsam_refine` 根据已有掩膜和前景概率决定要修改的像素，`mcl_compose` 根据已有分数分配回放名额。从图像提取特征、运行 MobileSAM 或训练分割模型时，请使用上方的对应入口。
 
-## 输入与输出
+## 使用自己的数据
 
-算法工具接受 `fixture_id`、`artifact_id`、`input` 三者之一。`fixture_id` 使用公开的人造示例；`artifact_id` 引用管理员登记的哈希固定输入；`input` 接受数值、数组和数据对象。MCP 不接受任意文件路径、代码、输出路径或 shell 命令。
+每次调用四个算法工具时，选择一种输入方式：
 
-每次返回 `ok`、`trace_id`、`elapsed_seconds`，成功时包含 `result`，失败时包含 `error`。结果说明实际版本、输入来源和执行后端。`cpu-algorithm` 表示程序执行算法核心，不表示执行了神经网络或训练。
+| 字段 | 用途 |
+| --- | --- |
+| `fixture_id` | 选择 `catalog_query` 列出的合成样例。 |
+| `input` | 直接提交符合模块格式的 JSON 对象。 |
+| `artifact_id` | 选择本地注册表中的输入。服务读取文件时会核对 SHA-256。 |
 
-长数组会保存为完整 JSON 产物，向模型返回程序算出的总数、有限预览与 SHA256。`artifact_verify` 先核对整个文件，再按 pointer、offset、limit 返回小页；没有完整显示的预览不能被数作总量。`catalog_query` 同时列出已登记 input 和 run 的 ID，真实 input 通过 artifact_id 调用，人造示例才使用 fixture_id。
-
-输入、完整输出、计划、任务状态和产物索引保存在 `output/seed-tools/state.sqlite3`。`calls` 表保存每次调用，`jobs` 表保存任务，`artifacts` 表保存 SHA256。CPU 任务另有 `jobs/<id>/stdout.log` 和 `EXIT=`。不要将含私有路径和对话的运行目录直接发布。
-
-## 四个模块
-
-| 工具 | 文档 | 当前开放的操作 |
-|---|---|---|
-| `replay_select` | [selection.md](selection.md) | 缓存 P4、Poincare 特征排序和 D3 插入 |
-| `balance_update` | [balance.md](balance.md) | 完整控制状态下的配额与 λ 更新 |
-| `seedsam_refine` | [seedsam.md](seedsam.md) | SAM 与软场缓存上的 F3d 像素决策 |
-| `mcl_compose` | [mcl.md](mcl.md) | 历史 MCL 或 v3.1 的预算内分配 |
-
-神经网络的特征提取、SAM 推理、困难图挖掘与完整训练属于不同操作。缓存核心与新增 seedsam_infer、mcl_mine、registered-gpu 计划要分开调用。算法工具返回的 `feature_extraction_executed`、`sam_inference_executed`、`mining_executed` 和 `training_executed` 不能被报告为 true，除非对应的程序确实运行。
-
-## 任务闭环
-
-首先调用 `cil_plan({"kind":"algorithm-smoke"})` 得到计划和哈希。然后把返回值原样用于 `cil_submit`，并提供自己的 `idempotency_key`。服务端只执行固定的四模块 CPU 人造示例，作为本轮预授权范围。
-
-提交返回后，用 `job_status` 查看真实终态，再用 `artifact_verify` 核对产物哈希。重复同一个幂等键返回同一任务，不重复执行。此机制不是完整训练恢复器；进程中断时任务可能保持 running，必须先查日志，不自动重提。
-
-`cil_plan({"kind":"paper-training","arm":"A4_FULL","seed":202608281})` 返回 blocked。原因包括原活动已完成、该历史活动提交未开放。新增工程 GPU 作业使用 registered-gpu，而非放开原协议。历史 passed 不重跑，网页原有训练通道也不能被模型拿来绕过检查。
-
-## 接入 Harness
-
-`harnessBridge.js` 为新 DSH 子进程生成独立的 `--patch` 文件，插入 `@deepseek-ai/dsh-mcp-client`，不修改全局 profile。补丁和 Python 路径由服务端生成，不由 LLM 拼接。`SEEDS_CIL_TOOLS=0` 可以关闭新工具。
-
-网页模式仍保留原有通用工具，不能宣称完成系统级权限隔离。试验模式禁用 shell、文件写读、网页、子代理和通用工作流工具，实际发现的工具名单会写入试验结果并检查。运行容器或独立系统账户仍是更强的隔离方式。
-
-完整且脱敏的 SDK 轨迹在 `output/harness-traces/`，包括工具事件和模型实际路由。API Key、authorization、cookie 等字段会脱敏，前端截断聊天记录不用于评分。对话停止只停止 DSH，不代表外部训练任务停止。
-
-## 自己的数据与开源
-
-可在 Python API 中直接传字典，也可由管理员配置 `seed-tools.registry.local.json`。工具只能按登记 ID 读取 JSON，读取前核对 SHA256，不能临时给出任意路径。
+例如，在项目根目录的 `seed-tools.registry.local.json` 中登记一份选图特征。`path` 相对于注册表所在目录。把 `sha256` 和 `feature_model` 换成文件的实际哈希和模型版本。
 
 ```json
 {
@@ -73,8 +68,20 @@ PowerShell 与 Python 版本可能影响命令行内引号，正式脚本可将�
 }
 ```
 
-登记只证明文件内容固定，不证明数据划分、特征质量或论文性能正确。需要发布输入来源和划分审计。注册表、凭据、模型与运行日志不自动打包；算法代码和 Markdown 会进入应用包。第三方许可状态见 [SOURCES.md](SOURCES.md)，没有授权前不发布原始数据和权重。
+调用 `replay_select` 时传入 `{"artifact_id":"my-selection"}`。可用 `SEED_TOOLS_REGISTRY` 指定其他注册表。各模块的输入字段见[选图](selection.md)、[Balance](balance.md)、[SeedSAM](seedsam.md) 和 [MCL](mcl.md)。
 
-## 验证范围
+## 读取结果
 
-使用 `experiment-runner` 的独立清单运行单测、原函数对照、真实缓存重放和 Harness 试用。小规模试用只能证明对应任务能否完成，不能替代 100 个冻结任务的正式比较。实验报告应分别给出合成数据、真实缓存、神经推理和完整训练的数量。
+每次调用返回 `ok`、`trace_id` 和 `elapsed_seconds`。成功时读取 `result`，失败时查看 `error`。命令行在 `ok=false` 时返回非零退出码。
+
+长列表的完整结果保存在 `full_result_artifact` 指向的文件中。选图总数见 `selected_total`，逐类数量见 `selected_counts`。用 `artifact_verify` 核对文件哈希，并通过 `pointer`、`offset`、`limit` 分页读取内容。
+
+默认输出目录为 `output/seed-tools/`，可用 `SEED_TOOLS_OUTPUT` 修改。`state.sqlite3` 记录调用、计划、任务状态和文件索引。CPU 任务日志位于 `jobs/<id>/stdout.log`。输入和结果保存在本机，分享前请检查其中的数据和路径。
+
+## MCP 与任务管理
+
+在项目根目录运行 `npm run tools:mcp` 启动 stdio 服务。服务使用 `SEED_TOOLS_PYTHON` 或应用配置的 Python 解释器。Harness 中的工具名带有 `mcp__seed_cil__` 前缀，例如 `mcp__seed_cil__replay_select`。调用 `module_help` 并传入 `{"module":"replay_select"}` 可查看选图参数。
+
+使用 `cil_plan` 生成计划，`cil_submit` 提交任务，`job_status` 查询状态。CPU 样例、已登记 GPU 任务和论文训练记录的调用方法见[任务执行说明](execution.md)。
+
+`SEEDS_CIL_TOOLS=0` 可关闭 Harness 的类增量工具。对话记录位于 `output/harness-traces/`。关闭对话后，已提交的外部任务仍由调度器管理。算法来源与第三方组件见[来源说明](SOURCES.md)。

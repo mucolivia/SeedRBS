@@ -1,44 +1,54 @@
-# SeedSAM 工具 seedsam_refine
+# SeedSAM 精修与训练反馈
 
-算法版本为 `f3d_semantic_hg_band1_20261110`，实现缓存 SAM 掩膜、冻结原生掩膜和软场上的 F3d 像素决策。默认 band 为 1 像素，t_keep 为 0.15，t_add 为 0.75，修改比例上限为 SAM 面积的 5%。
+模型工作台的 SeedSAM 开关控制训练反馈使用的掩膜。开启时，评价程序对同一批检测候选计算原生和精修结果，用精修指标反馈和选模。关闭时使用 YOLO 原生掩膜。
 
-## 基本调用
+## A4 主实验与补充表 S4d
 
-需要执行 YOLO、MobileSAM 和软场构造时，请使用新增的 `seedsam_infer`，按 [execution.md](execution.md) 读取已授权任务的 spec_sha256 后提交，再检查 job_status。下面的 seedsam_refine 保持原来的缓存像素决策语义，不会悄悄启动 GPU。
+| 用途 | 边界修正带宽 | 配置及读取方式 |
+| --- | ---: | --- |
+| 19 类 A4 主实验 | 1 像素 | [seedsam_a4_1px.json](../algorithms/seedsam_a4_1px.json) 的 `band_px`。训练反馈、独立评价和缓存掩膜修正共用这份配置。 |
+| 补充表 S4d 敏感性实验 | 2 像素 | [seedsam_s4d_reference_2px.json](../../tools/a4_repro/seedsam_s4d_reference_2px.json) 的 `thresholds.band`。这是 e015、e025 的参照设置，保留原始参数搜索记录和 SHA-256。 |
+
+S4d 文件原名为 `frozen_config.json`，其中 `train_dev_overlap_warning` 描述当时筛选配方使用的训练与开发划分。19 类 A4 的训练与开发验证划分见项目主页。A4 评价入口会拒绝把 S4d 参照文件用作运行配置。
+
+## 运行评价
+
+在项目根目录执行。示例使用模型库中的 `202608281` 权重和论文开发验证集。自有数据请替换 `--checkpoint` 和 `--dataset`，并确认标签编号与权重的类别顺序一致。
+
+```bash
+python tools/evaluate_seedsam.py --checkpoint workspace/data/model/library/seed-rbs-19class-a4/weights/seed202608281_window_e030.pt --dataset workspace/data/datasets/hb19_paper19_20261109 --split val --mode both --out output/check281
+```
+
+在 `metrics-both.json` 中，`native` 和 `f3d` 分别记录原生和精修指标。`meta.seedsam_profile`、`meta.seedsam_config_sha256` 和 `meta.band` 记录精修配置名称、文件哈希和带宽。验证集按图片内容去重，同类重复图保留按文件名排序的第一张。
+
+## 边界修正过程
+
+1. 整图输入尺寸为 640，保留置信度不低于 0.25 的候选。将检测框按宽、高分别向外扩展 40%，在 384 像素尺度重新推理。局部候选与整图候选须同类，框 IoU 至少为 0.5。
+2. 整图和局部前景概率各占一半。局部匹配失败时使用整图概率。对融合概率做灰度导向滤波，得到边界修正所用的概率图。
+3. 将原检测框向四周各扩展 8 像素作为修正区域。SAM 掩膜在该区域内须有前景，且与 YOLO 原生掩膜在整图上的 IoU 至少为 0.05。未通过时使用前景概率大于 0.5 的像素。若概率图无效，使用原生掩膜。
+4. 通过检查的 `HG` 候选保留 SAM 掩膜。其他类别在边界内外各 1 像素范围内修正。外侧加入前景概率大于 0.75 的像素，内侧移除前景概率不高于 0.15 的像素。拟修改的像素总数超过区域内原 SAM 面积的 5% 时，取消该次修改并记录 `rejected_ratio`。
+
+## 缓存掩膜修正 `seedsam_refine`
+
+`seedsam_refine` 使用已计算的掩膜和前景概率。要通过 MCP 处理已登记的图像任务，使用 `seedsam_infer`，参数见[任务执行说明](execution.md)。
 
 ```json
 {"fixture_id":"demo-seedsam"}
 ```
 
-输入无 GT。一个请求处理同一名称映射下的候选实例，输出顺序和数量不变。名称映射必须显式包含 HG 与 Cucumber，避免把旧版数字 3 的路由错用于新版 HG。
+自有输入包含 `names` 和 `candidates`。`names` 是按类别编号排列的唯一名称列表。仅预测类别名称为 `HG` 且通过空间检查时直接使用 SAM 掩膜。每个候选的字段如下：
 
-## 输入
+| 字段 | 含义 |
+| --- | --- |
+| `id` | 实例 ID |
+| `class_id` | 模型预测的类别在 `names` 中的索引 |
+| `box`、`confidence` | 原始检测框和置信度 |
+| `sam` | 修正区域内的 SAM 二值掩膜 |
+| `field` | 与掩膜对齐的融合前景概率图 |
+| `frozen` | 同一区域内的 YOLO 原生二值掩膜 |
+| `soft_valid` | 概率图是否有效 |
+| `safe_ok` | SAM 掩膜是否通过空间一致性检查 |
 
-顶层 input 包含 `names` 和 `candidates`。每个候选含以下字段。
+按原图分辨率对齐 `sam`、`field` 和 `frozen`。空掩膜应设置 `safe_ok=false`。程序按输入顺序返回原始检测属性、`mask`、`reason` 和 `band`。`reason` 包括 `no_edit`、`ok`、`rejected_ratio`、`hg_sam_only` 和 `soft_or_frozen_fallback`。
 
-| 字段 | 说明 |
-|---|---|
-| `id` | 固定实例 ID |
-| `class_id` | names 中的类别索引，不能由 GT 选择 |
-| `box`、`confidence` | 原始冻结框与检测置信度 |
-| `sam` | 同一 crop 的 SAM 二值掩膜 |
-| `field` | 同尺寸、0 到 1 的两尺度融合软场 |
-| `frozen` | 同尺寸的原生二值掩膜 |
-| `soft_valid` | 软场是否有效 |
-| `safe_ok` | SAM 是否通过前置安全检查 |
-
-safe_ok=false 时，程序返回有效软场 `field>0.5`，无有效软场则返回 frozen。安全 HG 候选只取 SAM；其他安全候选做保守边界修改。safe_ok=true 但 SAM 为空是无效输入，调用者应先将其标为不安全。
-
-本接口不在 crop 外加像素，不改变框、类别、分数或实例顺序。软场、SAM 和冻结掩膜必须一一对齐，不能把 resized SAM 当作原分辨率 crop。
-
-## 输出
-
-每个候选返回 mask、reason、band 及原冻结属性。reason 保留原决策核心的 no_edit、rejected_ratio、ok 等名称，回退单独记录。
-
-`mode=cached_decision` 和 `sam_inference_executed=false` 表示没有调用 MobileSAM 模型。该操作不能证明 SAM 权重、图像解码、框提示和软场构造都正确，也不能代替原始单图神经推理验证。
-
-论文 A3/A4 中精修结果参与反馈和 best 选择。对已经训练好的模型后处理一次，不等于重新得到 A3 或 A4 的父链。报告应区分 raw、deployed、best 与 e30。
-
-## 校验
-
-测试对比原 `conservative_mask` 和语义 HG 路由，包括空候选、无修改、超过 5% 修改的拒绝、软场/冻结回退和 HG 专用分支。原图、权重和历史报告保持只读。
+`mode=cached_decision` 和 `sam_inference_executed=false` 表示本次调用复用了已有掩膜。论文 A3 和 A4 在训练过程中使用精修指标选择下一阶段的父模型。对已有权重运行一次评价时，结果对应所选权重和数据划分。

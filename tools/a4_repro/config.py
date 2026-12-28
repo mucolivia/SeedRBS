@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from seed_tools.algorithms.seedsam_config import A4
 from . import sources
 
 # ── 固定训练顺序（指导 §2.1）────────────────────────────────────────
@@ -125,8 +126,8 @@ class MCLConfig:
 
 @dataclass(frozen=True)
 class SeedSAMConfig:
-    """SeedSAM / F3d（指导 §7.1）。"""
-    base_imgsz: int = 640
+    """SeedSAM 主实验的整图、局部推理与边界修正参数。"""
+    base_imgsz: int = A4.base_imgsz
     conf_low: float = 0.01
     conf_final: float = 0.25
     nms_iou: float = 0.7
@@ -138,15 +139,15 @@ class SeedSAMConfig:
     field_shares: tuple[float, float] = (0.5, 0.5)
     sam_imgsz: int = 1024
     association_iou: float = 0.5
-    region_margin_px: int = 8
-    sam_fallback_iou: float = 0.05
-    band_px: int = 1             # 对应本轮 640 协议（原 1280 是 2px）
-    t_keep: float = 0.15
-    t_add: float = 0.75
-    soft_threshold: float = 0.5
+    region_margin_px: int = A4.region_margin_px
+    sam_fallback_iou: float = A4.sam_fallback_iou
+    band_px: int = A4.band_px
+    t_keep: float = A4.t_keep
+    t_add: float = A4.t_add
+    soft_threshold: float = A4.soft_threshold
     gf_radius: int = 4
     gf_eps: float = 0.0001
-    max_modify_ratio: float = 0.05
+    max_modify_ratio: float = A4.max_modify_ratio
     adaptive_band: bool = False
     q_gate: bool = False
     sam_gate: bool = False
@@ -309,6 +310,7 @@ def provenance() -> dict:
             for row in sources.inventory()
         ],
         "weights": sources.verify_weights(),
+        "seedsam_configs": sources.seedsam_provenance(),
         "frozen_config": str(sources.frozen_config_path() or ""),
         "dataset": str(sources.D26),
     }

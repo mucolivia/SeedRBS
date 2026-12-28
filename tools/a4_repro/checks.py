@@ -167,19 +167,16 @@ def run_all() -> dict:
     entry = Path(pipeline.__file__).parent / "eval_entry.py"
     entry_text = entry.read_text(encoding="utf-8") if entry.is_file() else ""
     checks = {
-        "import 前设 H_CLASSES": (
-            entry_text.find('os.environ["H_CLASSES"]') != -1
-            and entry_text.find('os.environ["H_CLASSES"]') < entry_text.find("import h_final_eval")),
-        "安装 semantic_route": "semantic_route.install(evaluation, head_names)" in entry_text,
+        "核对权重类别表": "expected_names=head_names" in entry_text,
+        "仓库内精修程序": "import seedsam_runtime" in entry_text,
         "seen-classes 走 list": "--seen-classes" in entry_text,
-        "锁面板 resolve_seen_classes":
-            "evaluation.resolve_seen_classes = resolve_seen_classes" in entry_text,
+        "锁面板": "seen_ids" in entry_text and "seen_class_ids" in entry_text,
     }
     rows.append(_row(
-        "§7.1 评价薄入口：H_CLASSES 先设、semantic_route 后装、面板显式锁定",
+        "§7.1 评价入口：权重类别表、按名称精修、面板显式锁定",
         ROW_PASS if all(checks.values()) else ROW_FAIL,
         "；".join(f"{key}={value}" for key, value in checks.items()),
-        "子进程内安装才生效（semantic_route monkey-patch evaluation.final_crop）",
+        "SeedSAM 按预测类别名称处理，类别编号由当前权重确定。",
     ))
 
     # ── §9 固定依赖 SHA ────────────────────────────────────────
@@ -193,16 +190,16 @@ def run_all() -> dict:
     ))
     frozen = sources.frozen_config_path()
     if frozen:
-        expected = "1d69ea1763e7a38ee514bf1f3a7ebe652b6da183de69407313b9c5cf8de5d7ca"
+        expected = sources.S4D_REFERENCE_SHA256
         actual = stage_lib.sha256_file(frozen)
         rows.append(_row(
-            "§9 F3d 冻结配方 SHA256",
+            "§9 SeedSAM S4d 敏感性参照（2 px）SHA256",
             ROW_PASS if actual == expected else ROW_FAIL,
             f"{actual[:16]}…（{frozen.name}）",
-            "原 common.RUN/selection/select_v1/ 缺失，用历史评价产物里的同内容副本",
+            "仅核对历史配方来源。A4 的实际带宽由主实验配置指定。",
         ))
     else:
-        rows.append(_row("§9 F3d 冻结配方", ROW_FAIL, "找不到 frozen_config.json"))
+        rows.append(_row("§9 S4d 敏感性参照", ROW_FAIL, "找不到 seedsam_s4d_reference_2px.json"))
 
     # ── §9 §10 引用的原源码齐备 + 可导入 ────────────────────────
     inventory = sources.inventory()
@@ -242,15 +239,14 @@ def run_all() -> dict:
         "已用 review_mode 分支" if mode_ok else "仍有硬写 mode=\"f3d\"",
         "原生分支不做 MobileSAM 与 ROI 前向，不能只换日志名称",
     ))
-    entry_src = (Path(stage_lib.__file__).parent / "eval_entry.py").read_text(encoding="utf-8")
-    config_ok = ("evaluation.CONFIG = config" in entry_src
-                 and "1d69ea1763e7a38ee514bf1f3a7ebe652b6da183de69407313b9c5cf8de5d7ca"
-                 in entry_src)
+    active = sources.seedsam_provenance()['a4']
+    config_ok = (stage_lib.sha256_file(Path(active['path'])) == active['sha256']
+                 and active['band_px'] == config.SeedSAMConfig().band_px == 1
+                 and active['base_imgsz'] == config.SeedSAMConfig().base_imgsz == 640)
     rows.append(_row(
-        "补改 §3.1 原生分支：子进程内把 evaluation.CONFIG 指向核验副本",
+        "SeedSAM A4 主实验配置（640，1 px）",
         ROW_PASS if config_ok else ROW_FAIL,
-        "已设 CONFIG 并校验配方 SHA" if config_ok
-        else "未设 CONFIG（会报 budget evaluation uses the frozen F3d recipe only）",
+        f"{active['profile']}  SHA256={active['sha256']}",
     ))
 
     # ── 补改意见 §3.2 反馈记录与独立复算 ────────────────────────

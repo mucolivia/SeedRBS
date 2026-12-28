@@ -1274,6 +1274,41 @@ export function createTrainingRunner(root, options = {}) {
   }
 
   function prepareNewtrain(request) {
+    // The workbench posts the same sequential request for the selected library model and dataset.
+    // Keep the original frozen protocol for the dedicated COCO start and archived requests.
+    if (request.mode === 'sequential' && request.treeId && request.model !== STRICT_A3_START_ID &&
+        (request.balanceStrength != null || stageOrderProblems(request.order || []).length)) {
+      const found = yoloModels.find(entry => entry.id === request.model)
+      if (!found?.checkpoint) throw new Error('请选择已登记的分割模型')
+      const { root: dataRoot, id: datasetId } = campaignDataRootOf(request)
+      const pools = campaignPools(dataRoot)
+      const order = request.order
+      if (!Array.isArray(order) || !order.length || new Set(order).size !== order.length ||
+          order.some(name => typeof name !== 'string' || name.includes(',') || !pools.some(p => p.crop === name))) {
+        throw new Error('训练顺序必须使用选定数据集中的类别，且不能重复或含逗号')
+      }
+      const { modules, mcl, arm, algorithms, balanceStrength } = controlsOf(request)
+      const lambda0 = modules.balance ? algorithms.initialLambda : 0
+      const seed = seedOf(request)
+      const epochs = number(request.epochs ?? 30, 'epochs', 1, 200, true)
+      const imageSize = number(request.imageSize ?? 640, 'imgsz', 320, 2048, true)
+      if (imageSize % 32) throw new Error('imgsz 必须是 32 的倍数')
+      const batch = number(request.batch ?? 16, 'batch', 1, BATCH_MAX, true)
+      const freeze = number(request.freeze ?? 10, 'freeze', 0, 20, true)
+      const lr0 = number(request.lr0 ?? .003, 'lr0', .000001, .1)
+      const args = ['-u', newtrainScript, '--dataset', dataRoot, '--order', order.join(','),
+        '--init', resolve(root, found.checkpoint), '--python', python, '--allow-nontrivial-init',
+        '--epochs', String(epochs), '--imgsz', String(imageSize), '--batch', String(batch),
+        '--lr0', String(lr0), '--freeze', String(freeze), '--seed', String(seed),
+        '--selector', modules.selector ? 'on' : 'off', '--balance', modules.balance ? 'on' : 'off',
+        '--seedsam', modules.seedSam ? 'on' : 'off', '--mcl', mcl ? 'on' : 'off', '--lambda0', String(lambda0)]
+      return { selected: found, checkpoint: found.checkpoint, order, modules, mcl, arm, lambda0, seed,
+        balanceStrength: balanceStrength ?? lambda0 / 100, dataRoot, datasetId, datasetIsDefault: false,
+        pools, epochs, imageSize, batch, lr0, freeze, nonstandard: [], fitOnly: [], args, blockers: [],
+        audit: newtrainAudit(), fromDataset: true, cnnEpochs: algorithms.cnnEpochs,
+        strictA3Problems: ['使用模型库权重与所选数据集'], testPlan: campaignTestPlan(pools, order, datasetId),
+        warnings: [`使用所选模型 ${found.label || found.id} 和数据集 ${datasetId}，按${modules.seedSam ? 'SeedSAM 精修' : '原生'}结果反馈。`] }
+    }
     // ── P0-1：严格 A3 的起点与训练成员都不依赖「用户选哪个」────────────────
     //
     // 指导 P0-1 原文：
@@ -1507,6 +1542,12 @@ export function createTrainingRunner(root, options = {}) {
       preflight = run
       if (!run.ok) {
         blockers.push(`Python 预检查失败（exit ${run.code}）：${String(run.stderr || run.stdout || '').trim().slice(-600) || '无输出'}`)
+      } else if (prepared.fromDataset) {
+        const fp = run.parsed?.input_fingerprint
+        if (!fp?.dataset_content_sha256 || !fp.parent_sha256 || fp.order !== prepared.order.join(',') ||
+            fp.lambda0 !== prepared.lambda0 || run.parsed?.arm !== prepared.arm) {
+          blockers.push('预检返回的模型、数据清单、算法组合或训练顺序与请求不一致。')
+        }
       } else if (run.parsed) {
         if (run.parsed.arm && run.parsed.arm !== 'A3_F3D') {
           blockers.push(`预检查的臂是 ${run.parsed.arm}，不是原流程 A3_F3D；请关闭 MCL。`)
@@ -1525,9 +1566,9 @@ export function createTrainingRunner(root, options = {}) {
     const warnings = [...(prepared.warnings ?? [])]
     if (!prepared.modules.selector) warnings.push('选图关闭 → 不回放旧类图片（replay_total=0），只训当前类，已不是 A3。')
     if (!prepared.modules.balance) warnings.push('Balance 关闭 → λ=0，IRPD 与教师蒸馏都不生效。')
-    if (!prepared.modules.seedSam) warnings.push('SeedSAM 关闭 → 不满足 §5.4 的模块依赖，已不是 A3_F3D。')
-    if (prepared.mcl) warnings.push('MCL 已勾选：困难图挖掘只在 A4 里成立，A3 应关闭。')
-    if (prepared.imageSize !== 1280) warnings.push(`imgsz=${prepared.imageSize}（历史协议 1280，本轮 §3 规定 640）：结果不能与已发布结果直接逐位横比。`)
+    if (!prepared.fromDataset && !prepared.modules.seedSam) warnings.push('SeedSAM 关闭 → 不满足 §5.4 的模块依赖，已不是 A3_F3D。')
+    if (!prepared.fromDataset && prepared.mcl) warnings.push('MCL 已勾选：困难图挖掘只在 A4 里成立，A3 应关闭。')
+    if (!prepared.fromDataset && prepared.imageSize !== 1280) warnings.push(`imgsz=${prepared.imageSize}（历史协议 1280，本轮 §3 规定 640）：结果不能与已发布结果直接逐位横比。`)
     return {
       kind: 'newtrain',
       folder: relative(root, folder).split('\\').join('/'),
@@ -1559,7 +1600,7 @@ export function createTrainingRunner(root, options = {}) {
       yamls: [],
       // 界面要显示「这次有没有测试集、多少张」，所以随 plan 一起返回。
       // A3 的权威测试集是历史清单那一份（90 张），数据集文件夹里的那一份只作参考。
-      test: a3TestPlan(prepared, preflight?.parsed ?? null),
+      test: prepared.fromDataset ? prepared.testPlan : a3TestPlan(prepared, preflight?.parsed ?? null),
       warnings,
     }
   }
@@ -1808,13 +1849,17 @@ export function createTrainingRunner(root, options = {}) {
           + '请确认 Python 侧 build_dataset 已产出 content_fingerprint。',
         )
       }
-      if (Number(fingerprint.lambda0 ?? 0) !== 30) {
+      if (prepared.fromDataset) {
+        if (!fingerprint.parent_sha256 || probe.parsed.arm !== prepared.arm || fingerprint.lambda0 !== prepared.lambda0) {
+          throw new Error('训练权重、算法或 λ 与预检查不一致')
+        }
+      } else if (Number(fingerprint.lambda0 ?? 0) !== 30) {
         throw new Error(
           `预检查的 λ0 是 ${fingerprint.lambda0}，严格 A3 要求 30，未启动训练。`,
         )
       }
     }
-    if (totals.train !== 2868 || totals.val !== 793 || totals.test !== 90) {
+    if (!prepared.fromDataset && (totals.train !== 2868 || totals.val !== 793 || totals.test !== 90)) {
       throw new Error(
         `预检查恢复出的划分是 ${totals.train}/${totals.val}/${totals.test}，` +
         '与指导 §4.1 的参考 2868/793/90 不一致，未启动训练。',
@@ -1850,7 +1895,7 @@ export function createTrainingRunner(root, options = {}) {
       // 预检查的输入指纹：训练产物里留一份，便于事后核对「跑的是审过的那份输入」
       preflightFingerprint: fingerprint,
       // §4.1：A3 的测试集取自历史清单（90 张），不是数据集文件夹里那批（run11 重划的）
-      test: a3TestPlan(prepared, probe.parsed ?? null),
+      test: prepared.fromDataset ? prepared.testPlan : a3TestPlan(prepared, probe.parsed ?? null),
     }
     writeFileSync(join(folder, 'config.json'), JSON.stringify(config, null, 2))
 
@@ -1864,6 +1909,7 @@ export function createTrainingRunner(root, options = {}) {
 
     const env = {
       ...process.env,
+      ...(prepared.fromDataset ? { SEEDS_TRAIN_INPUT: JSON.stringify(fingerprint), SEEDS_CNN_EPOCHS: String(prepared.cnnEpochs) } : {}),
       // 脚本自己会从 --order 设置 H_CLASSES；这里同步一份，便于外部工具核对。
       H_CLASSES: prepared.order.join(','),
       PYTHONIOENCODING: 'utf-8',

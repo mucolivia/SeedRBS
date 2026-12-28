@@ -32,6 +32,8 @@ def definitions(path, names, namespace=None):
 
 class SelectionTests(unittest.TestCase):
     def test_original_rank_equivalence(self):
+        if not (H/'h_unified_selection.py').is_file() or not (H.parent/'g_series/representation.py').is_file():
+            self.skipTest('Optional comparison against archived selection code')
         ref = definitions(H.parent/'g_series/representation.py', ['_check','project','poincare_distance'],
                           {'torch': torch, 'math': math})
         ref = definitions(H/'h_unified_selection.py', ['rank_fused'], {**ref, 'np': np})
@@ -144,13 +146,18 @@ class SeedSamTests(unittest.TestCase):
     def test_gt_and_bad_mapping_rejected(self):
         data = samples.seedsam(); data['candidates'][0]['gt'] = []
         with self.assertRaises(ValueError): seedsam.refine(data)
-        data = samples.seedsam(); data['names'] = ['Cucumber','Other']
+        data = samples.seedsam(); data['names'] = ['Wheat','Rice']
+        self.assertNotIn('hg_sam_only', [c['reason'] for c in seedsam.refine(data)['candidates']])
+        data['names'] = ['Rice','Rice']
         with self.assertRaises(ValueError): seedsam.refine(data)
 
 
 class MclTests(unittest.TestCase):
     def test_original_v31_plan_equivalence(self):
-        scope = definitions(ROOT/'.opencode/hb19-mclv3-gl-s281-20261111/mcl.py', ['identity','plan'],
+        original = ROOT/'.opencode/hb19-mclv3-gl-s281-20261111/mcl.py'
+        if not original.is_file():
+            self.skipTest('Optional comparison against the archived MCL v3.1 source')
+        scope = definitions(original, ['identity','plan'],
                             {'copy':copy,'Path':Path,'Counter':__import__('collections').Counter,'EDGE_CAP':21})
         for guards in ({}, {'Old-A':'absolute_low'}):
             data = samples.mcl()
@@ -161,7 +168,7 @@ class MclTests(unittest.TestCase):
             self.assertLessEqual(a['edge_realized'],21)
             self.assertEqual(sum(a['domain_quotas'].values())+a['edge_realized'],70)
 
-    def test_original_legacy_and_overshoot_preserved(self):
+    def test_legacy_overshoot_preserved(self):
         # 10 equal edges * round(21/10)=20; 8 equal edges * round(21/8)=24.
         data = {'base':{'domain_quotas':{'Old':70},'replay_total':70},
                 'edges':[{'src':'Old','dst':f'C{i}','capacity':10} for i in range(8)]}
@@ -169,7 +176,14 @@ class MclTests(unittest.TestCase):
         self.assertEqual(result['action']['edge_realized'],24)
         self.assertEqual(result['action']['edge_shortfall'],-3)
         self.assertFalse(result['strict_edge_cap_met'])
+
+    def test_original_legacy_equivalence(self):
         original = ROOT/'j系列/过程文件/V系列_阶段消融_20261102/code/v_link_runner.py'
+        if not original.is_file():
+            self.skipTest('Optional comparison against the archived legacy source')
+        data = {'base':{'domain_quotas':{'Old':70},'replay_total':70},
+                'edges':[{'src':'Old','dst':f'C{i}','capacity':10} for i in range(8)]}
+        result = mcl.compose(data,mcl.LEGACY)
         class Base:
             def action(self,metrics=None): return copy.deepcopy(data['base'])
         edges = {(e['src'],e['dst']):list(range(e['capacity'])) for e in data['edges']}

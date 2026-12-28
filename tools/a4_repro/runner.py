@@ -32,6 +32,7 @@ import math
 import time
 from pathlib import Path
 
+from seed_tools.algorithms.seedsam_config import A4
 from . import pipeline, sources, stage as stage_lib
 
 APP_ROOT = Path(__file__).resolve().parents[2]
@@ -391,7 +392,7 @@ def build_trainer_class(training_module, *, head_names, seen_names, val_names,
 
             final = bool(epoch + 1 >= self.epochs)
             if not final and hasattr(self.balance, "refresh"):
-                self.balance.refresh(checkpoint, epoch)
+                self.balance.refresh(checkpoint, epoch + 1)
             previous_action = self.action
             # §4.2：独立验证与蚕豆拟合的 per_class 合并后交给控制器
             self.action = self.balance.action(
@@ -568,7 +569,7 @@ def run_stage(training_module, *, plan, order, parent, student_init, dataset_roo
         "val_labels": panel["labels"],
         "seed": int(seed),
         "imgsz": TRAIN_ARGS["imgsz"],
-        "band": 1,
+        "band": A4.band_px,
         "batch": TRAIN_ARGS["batch"],
         "feedback_interval": FEEDBACK_EPOCHS[0],
         "kd_epoch_fraction": 1.0,
@@ -1262,7 +1263,7 @@ def run_campaign(*, order, out: Path, coco_weight: Path, python: str, seed: int,
             hard = {}
             if use_mcl:
                 hard = pipeline.mine_hard(parent, ranking, order,
-                                          stage_dir / "mining" / "hard_000.json")
+                                           stage_dir / "mining" / "hard_000.json", device=device)
                 record["mining"] = {"classes": len(hard),
                                     "images": sum(len(rows) for rows in hard.values())}
             else:
@@ -1270,7 +1271,7 @@ def run_campaign(*, order, out: Path, coco_weight: Path, python: str, seed: int,
             balance = pipeline.make_balance(
                 plan.name, _train_count(dataset_root, plan.name), ranking, contexts,
                 order=order, initial_lambda=initial_lambda, use_mcl=use_mcl,
-                use_balance=use_balance, hard=hard, mining_dir=stage_dir / "mining")
+                use_balance=use_balance, hard=hard, mining_dir=stage_dir / "mining", device=device)
 
             # P0-3：**先锁定父 checkpoint，再在面板上真评价取父指标**。
             # 不能用上一阶段反馈行（那里面根本没有 native_per_class）、

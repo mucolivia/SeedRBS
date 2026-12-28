@@ -1,8 +1,6 @@
 """Actual model adapters. Only approved gpu_jobs specifications can invoke this module."""
-import ast
 from collections import Counter
 import copy
-import gc
 import hashlib
 import importlib.util
 import json
@@ -12,8 +10,9 @@ import shutil
 import subprocess
 import sys
 import time
-from types import SimpleNamespace
 
+from .algorithms import mcl
+from .algorithms.seedsam_config import A4
 from .gpu_jobs import sha
 
 
@@ -28,35 +27,36 @@ def load(path,name):
     return module
 
 
-def setup(spec):
-    root=Path(spec['workspace']);os.environ['H_CLASSES']=','.join(spec['names'])
+def configure_runtime(spec):
+    os.environ['H_CLASSES']=','.join(spec['names'])
     os.environ['YOLO_AUTOINSTALL']='false';os.environ['PYTHONUTF8']='1'
     for key in ('OMP_NUM_THREADS','MKL_NUM_THREADS','OPENBLAS_NUM_THREADS'):os.environ[key]='1'
-    common=load(root/'.opencode/hb19-relabel-3seed-20261109/common.py','real_tools_original_common')
-    common.setup_imports()
     import torch
     torch.set_num_threads(4)
+
+
+def setup(spec):
+    configure_runtime(spec)
+    root=Path(spec['workspace'])
+    common=load(root/'.opencode/hb19-relabel-3seed-20261109/common.py','real_tools_original_common')
+    common.setup_imports()
     return root
 
 
-def evaluation_module(spec):
-    root=setup(spec)
-    import h_final_eval as evaluation
-    route=load(root/'.opencode/hb19-last4-floor70-exec-20261110/semantic_route.py','real_tools_semantic_route')
-    evaluation.configure_protocol(640,1);route.install(evaluation,spec['names'])
-    return evaluation
-
-
 def sam_infer(spec,output):
-    evaluation=evaluation_module(spec)
+    configure_runtime(spec)
+    from .algorithms.seedsam_runtime import SeedSAM, sam_weight
+    from .algorithms.structure import decode
     import torch,numpy as np
     from ultralytics import SAM
-    sam=SAM(spec['sam_weight']);records=[];paths=[]
-    with torch.inference_mode(),evaluation.evaluation_state(spec['parent']) as capture:
-        engine=evaluation.NativeSoftSeg('0',capture)
+    engine=SeedSAM(spec['parent'], sam=SAM(str(sam_weight(spec['sam_weight']))))
+    if engine.names != list(spec['names']):
+        raise ValueError('SeedSAM checkpoint class mismatch')
+    records=[];paths=[]
+    with torch.inference_mode():
         for index,row in enumerate(spec['sam_images']):
-            pixels=evaluation.f02.read_image(Path(row['image']))
-            frozen,masks,diagnostics=evaluation.refine_image(pixels,engine,sam,'0')
+            pixels=decode(row['image'])
+            frozen,masks,diagnostics=engine.predict(pixels)
             assert len(masks)==len(frozen['cls'])
             path=output/f'masks_{index:02d}.npz'
             np.savez_compressed(path,raw=np.asarray(frozen['masks'],bool),refined=np.asarray(masks,bool),
@@ -80,30 +80,18 @@ def rankings(spec):
     return result
 
 
-def mcl_module(spec):
-    return load(Path(spec['workspace'])/'.opencode/hb19-mclv3-gl-s281-20261111/mcl.py','real_tools_original_mcl')
-
-
 def mcl_mine(spec,output):
-    setup(spec);module=mcl_module(spec);pools=rankings(spec)
-    hard=module.mine(Path(spec['parent']),pools,spec['names'],output/'mining.json')
+    configure_runtime(spec)
+    pools=rankings(spec)
+    hard=mcl.mine(Path(spec['parent']),pools,spec['names'],output/'mining.json',device=0)
     data=json.loads((output/'mining.json').read_text(encoding='utf-8'))
     assert len(data['records'])==sum(len(rows) for rows in pools.values())
     return {'training_executed':False,'mining_executed':True,'cached_mining_reused':False,
-            'algorithm_version':'mcl_v31_dynamic_edges_guard_recovery_boundary_v1',
+            'algorithm_version':mcl.VERSION,
             'pool_images':len(data['records']),'hard_images':sum(len(rows) for rows in hard.values()),
             'hard_by_class':{d:len(v) for d,v in hard.items()},'uses_train_only':True,
             'validation_labels_used_for_mining':False,'checkpoint_sha256':sha(spec['parent']),
             'mining_artifact':{'filename':'mining.json','sha256':sha(output/'mining.json')}}
-
-
-def materializer(module):
-    # Original function definitions; change only copy-vs-hardlink IO so native caches cannot touch originals.
-    source=Path(module.__file__);tree=ast.parse(source.read_text(encoding='utf-8-sig'))
-    definitions=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='materialize']
-    scope=dict(module.__dict__);scope['os']=SimpleNamespace(link=shutil.copyfile)
-    exec(compile(ast.Module(body=definitions,type_ignores=[]),str(source),'exec'),scope)
-    return scope['materialize']
 
 
 def eval_panel(spec,checkpoint,output):
@@ -125,7 +113,7 @@ def train(spec,output,smoke=False):
     from ultralytics import YOLO
     import h_final_train as T
     from .algorithms.balance import Controller
-    module=mcl_module(spec);pools=rankings(spec)
+    pools=rankings(spec)
     mining=Path(spec['mining_input'])
     mined=json.loads(mining.read_text(encoding='utf-8'))
     assert mined['parent']==spec['parent'] and len(mined['records'])==sum(len(v) for v in pools.values())
@@ -146,13 +134,12 @@ def train(spec,output,smoke=False):
     contexts=json.loads(Path(spec['contexts']).read_text(encoding='utf-8-sig'))
     base=Controller({'names':spec['names'],'stage':'GL','current_count':len(spec['current']),
                      'capacities':{d:len(v) for d,v in pools.items()},'contexts':contexts,'enabled':True})
-    controller=module.RefreshMCL(base,pools,mined['hard'],spec['names'],output/'mining')
+    controller=mcl.RefreshMCL(base,pools,mined['hard'],spec['names'],output/'mining',device=0)
     (output/'mining').mkdir()
     initial=eval_panel(spec,Path(spec['parent']),output/'parent_eval')
     action=controller.action(initial['metrics']['f3d_final'])
-    builder=materializer(module)
-    T.materialize_window=builder
-    images,rows=builder(data_root,'GL',pools,action,output/'replay/window_000')
+    T.materialize_window=mcl.materialize
+    images,rows=mcl.materialize(data_root,'GL',pools,action,output/'replay/window_000')
     yaml_path=output/'data.yaml'
     yaml_path.write_text(yaml.safe_dump({'path':str(output),'train':str(images),'val':str(panel/'images'),
         'names':dict(enumerate(spec['names']))},sort_keys=False),encoding='utf-8')
@@ -160,7 +147,7 @@ def train(spec,output,smoke=False):
         'yaml':str(yaml_path),'stage_dir':str(output),'campaign_dir':str(output),'data_root':str(data_root),
         'ranking':pools,'initial_action':action,'initial_rows':rows,'balance':controller,
         'val_images':str(panel/'images'),'val_labels':str(panel/'labels'),'seed':202608281,
-        'imgsz':640,'band':1,'feedback_interval':10,'kd_epoch_fraction':1.,'balance_b':.5,
+        'imgsz':A4.base_imgsz,'band':A4.band_px,'feedback_interval':10,'kd_epoch_fraction':1.,'balance_b':.5,
         'coverage_rotation':False,'campaign_start_perf_counter':time.perf_counter()}
     class ToolTrainer(T.HFinalTrainer):
         def _final_feedback(self,epoch):
@@ -242,11 +229,15 @@ def main():
     parser.add_argument('--spec',type=Path,required=True);parser.add_argument('--checkpoint',type=Path,required=True)
     parser.add_argument('--output',type=Path,required=True);args=parser.parse_args()
     spec=json.loads(args.spec.read_text(encoding='utf-8'))
-    evaluation=evaluation_module(spec)
+    configure_runtime(spec)
+    from .algorithms.seedsam_runtime import evaluate
     panel=Path(args.output).parents[1]/'panel'
     if not panel.exists():panel=Path(spec['output'])/'panel'
-    report=evaluation.evaluate(args.checkpoint,panel/'images',panel/'labels',args.output,stage='GL',
-        base_imgsz=640,band=1,allow_protocol_override=True)
+    pairs=[(p,panel/'labels'/(p.stem+'.txt')) for p in sorted((panel/'images').glob('*.jpg'))]
+    before=sha(args.checkpoint)
+    report=evaluate(args.checkpoint,pairs,sam_path=spec['sam_weight'],expected_names=spec['names'])
+    report['checkpoint_unchanged']=before==sha(args.checkpoint)
+    write(args.output/'report.json',report)
     assert report['status']=='completed' and report['images']==19
 
 

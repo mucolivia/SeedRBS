@@ -1,6 +1,37 @@
-# MCL 工具 mcl_compose
+# 论文 A4 的 MCL v3.1
 
-调用必须给出 `version`，程序不默认把历史 A4 替换为改进版。可选值为 `mcl_legacy_round_20261110` 和 `mcl_v31_dynamic_edges_guard_recovery_boundary_v1`。
+论文的 19 类 A4 主实验在三个随机种子下都使用 MCL v3.1。训练入口和独立工具共用[同一份代码](../algorithms/mcl.py)。训练时先用父模型给旧类训练图打分。第 10 轮和第 20 轮结束后，用当前 EMA 模型重新计算难度，供下一个窗口使用。到第 30 轮结束时不再刷新。
+
+自有数据可直接调用 [ReplayStage](selection.md)。该入口允许指定刷新时机、图像尺寸、置信度和困难图上限。下面介绍底层函数的用法。
+
+## 在自己的训练循环中使用
+
+准备一个有序的旧类训练图清单 `rankings`，按类别名分组。每行包含配对的 `image`、`label` 路径及 `image_sha256`、`label_sha256`。文件放在各类的 `images/train` 和 `labels/train` 中。图像文件名在旧图池中唯一，标签是使用全局类别编号的 YOLO 多边形。`names` 按模型的全局类别编号排列。
+
+以下是接入训练循环的示例。`base` 是提供 `domains` 和 `action(metrics)` 的 Balance 控制器。训练器提供父模型、每个窗口的 EMA 权重和逐类反馈。输出目录 `out` 使用新的 `Path`，每阶段创建一次控制器，以保留困难图使用次数。
+
+```python
+from seed_tools.algorithms import mcl
+
+hard = mcl.mine(parent, rankings, names, out / 'initial.json', device=0)
+controller = mcl.RefreshMCL(base, rankings, hard, names, out / 'mining', device=0)
+metrics = parent_metrics
+for window in range(3):
+    action = controller.action(metrics)
+    images, rows = mcl.materialize(data_root, stage, rankings, action, out / f'window_{window:03d}')
+    # train_window 代表调用者的训练函数。它从上个窗口继续训练十轮。
+    ema_checkpoint, metrics = train_window(images, action)
+    if window < 2:
+        controller.refresh(ema_checkpoint, (window + 1) * 10)
+```
+
+`mine` 用 Ultralytics 预测旧类训练图，输入尺寸为 640，置信度阈值为 0.25。它以框 IoU 做一对一匹配。漏检、错类或定位不足的实例都能让整图进入候选池，即使该图的平均难度低于 0.15。已见类验证指标用于调配名额和保护弱类，不用验证图挖掘难例。
+
+`refresh` 登记权重，下一次 `action` 执行挖掘并更新名单。`replay_rows` 返回本窗口的旧图顺序。`materialize` 复制新图、困难旧图和普通旧图，核对旧图及标注哈希后写出 `exposure_manifest.json`。每个窗口使用新目录。MCL 自身无需作者的实验目录，复跑论文全链还需要匹配的上游选图、训练器和数据归档。
+
+## 只计算回放名额
+
+独立工具 `mcl_compose` 需要显式指定版本。论文主实验使用 `mcl_v31_dynamic_edges_guard_recovery_boundary_v1`。`mcl_legacy_round_20261110` 只用于核对早期实验。
 
 ## 历史 MCL
 
@@ -24,14 +55,14 @@ input 包含 base、rankings、hard，可选 state 和 metrics。rankings 是按
 
 state 保存 exposures、previous、guard、recovery。metrics.per_class 使用 0 到 1 的 mAP50-95。类别低于 0.50 或下降超过 0.20 时暂停其困难图；恢复到 0.70 后保留一个全普通图窗口。参数来自原 v3.1，不由 LLM 重调。
 
-## 与刷新和训练的区别
+## 测试与复核
 
-新增的 `mcl_mine` 对已授权训练候选池执行真实 YOLO 前向，返回逐实例困难图表。registered-gpu 训练任务还会在 e10/e20 以当前 EMA 重新挖掘，完整流程见 [execution.md](execution.md)。本页的 mcl_compose 仍只计算预算动作，不能混称两种操作。
+`mcl_compose` 只接收已有的 `hard` 表，返回 `mining_executed=false` 和 `refresh_executed=false`。注册任务 `mcl_mine` 单独执行 YOLO 推理，见 [execution.md](execution.md)。
 
-v3.1 原完整算法会在反馈点用当前 EMA 学生刷新挖掘表。本工具只接收给定 hard 表并更新动作和状态，返回 `mining_executed=false` 与 `refresh_executed=false`，不能据此声称执行了动态神经挖掘。刷新后的 hard 表须另行登记，并保留父权重哈希和训练图来源。
+在仓库根目录执行以下命令。训练窗口测试使用模拟预测，检查刷新后入选图片的变化。仅与历史源码对照的两项测试需要研究归档，缺少原文件时会标为跳过。
 
-`action.domain_quotas` 是扣除困难图后的普通配额，`edge_selected` 是困难图，二者共同构成原 base 总量。还需按 source_id 去重、核对标签和图片哈希，才能物化训练窗口。包装接口没有写训练图目录。
+```bash
+python -m unittest seed_tools.tests.test_mcl_runtime seed_tools.tests.test_algorithms.MclTests
+```
 
-## 版本与结论
-
-历史三 seed A4、MCL v2、v3 和 v3.1 是不同实验版本。接口一致性只验证原程序与封装在相同输入下相同，不保证更高 mAP 或更低遗忘，不把单 seed 改进结果拼进三 seed 统计。
+有配套实验归档时，可用各阶段父模型和 e10、e20 保存的困难图表复算三个窗口。按原顺序比较 `replay_rows` 与 `exposure_manifest.json` 中去掉 `current` 后的记录，逐项核对角色、类别、文件名、选择原因和图像及标注哈希。三个 seed 的 54 个增量阶段共 162 个窗口，12,456 条回放记录均一致，其中 2,476 条为困难图。这里按使用次数计数。另在 GL 阶段用 seed 202608281 的父模型和两个 EMA 权重对同一批 16 张旧图实际推理，48 条难度记录与归档一致。

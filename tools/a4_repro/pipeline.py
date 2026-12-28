@@ -32,7 +32,7 @@ Ultralytics 用 `"0"` 表示 0 号卡，PyTorch 需要 `"cuda:0"`。`train_cnn()
 
 不自己实现 AP。`run_final_eval()` 子进程调 `tools/a4_repro/eval_entry.py`，
 由它在被评进程内设 `H_CLASSES`、装 `semantic_route`、并传显式面板类表。
-原生分支走 `h_balance_eval` 的 `balance=0`；精修分支走原 `h_final_eval.evaluate`。
+两种输出共用仓库内的 seedsam_runtime；原生分支不载入 MobileSAM。
 """
 from __future__ import annotations
 
@@ -45,6 +45,8 @@ import sys
 import time
 from pathlib import Path
 
+from seed_tools.algorithms import balance, mcl
+from seed_tools.algorithms.seedsam_config import A4, A4_PATH
 from . import identity, sources
 
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
@@ -548,7 +550,7 @@ def torch_device(device: str) -> str:
 def train_cnn(dataset_root: Path, stage: str, output: Path, *, seed: int, order,
               previous_cnn_run: Path | None = None, epochs: int = 20,
               device: str = "0") -> Path:
-    """调原 `h_final_features.py::train_stage_cnn()`（96×96 RGB、16 维、Adam、patience 8）。"""
+    """以论文清单调用仓库内的结构 CNN（96×96 RGB、16 维、Adam、patience 8）。"""
     _require_classes_env(order)
     features = sources.load("h_final_features", "a4repro_cnn_features")
     output = Path(output).resolve()
@@ -561,13 +563,13 @@ def train_cnn(dataset_root: Path, stage: str, output: Path, *, seed: int, order,
     if previous_cnn_run is not None and Path(previous_cnn_run).is_dir():
         kwargs["previous_cnn_run"] = Path(previous_cnn_run)
     try:
-        return features.train_stage_cnn(Path(dataset_root), stage, output, **kwargs)
+        return features.train_stage_cnn(Path(dataset_root), stage, output, order=order, manifest=manifest, **kwargs)
     except ValueError as error:
         raise DatasetError(f"原 train_stage_cnn 拒绝本次输入：{error}") from error
 
 
 def verify_cnn_inputs(dataset_root: Path, order) -> dict:
-    """直接调原 `_stage_inputs()` 验证清单（§4.2「不以 import 成功代替接口测试」）。"""
+    """使用仓库内的 stage_inputs 验证清单及首类训练文件。"""
     _require_classes_env(order)
     features = sources.load("h_final_features", "a4repro_cnn_features")
     import torch
@@ -575,8 +577,9 @@ def verify_cnn_inputs(dataset_root: Path, order) -> dict:
     device = torch_device("0")
     if not str(torch.device(device)).startswith("cuda"):
         raise DatasetError(f"torch 设备格式不对：{device}")
-    # 用第一个类作为 stage，检查清单能被原函数解析
-    records, source = features._stage_inputs(Path(dataset_root), order[0])
+    # 完整链条在各阶段重查当时可见的全部训练图。
+    records, source = features.stage_inputs(dataset_root, order[0], order,
+                                            manifest=Path(dataset_root).resolve().parent / 'data_manifest.json')
     return {"records": len(records), "torch_device": str(torch.device(device)),
             "source": {key: str(value) for key, value in (source or {}).items()}}
 
@@ -585,7 +588,7 @@ def verify_cnn_inputs(dataset_root: Path, order) -> dict:
 def joint_rank(dataset_root: Path, stage: str, parent: Path, cnn_run: Path, output: Path, *,
                seed: int, order, device: str = "0", cnn_weight: float = 0.5,
                diversity: float = 0.25, quality_fraction: float = 0.25) -> dict:
-    """调原 `h_unified_selection.py::select()`，返回 {作物: 排序行}。"""
+    """使用仓库内的 P4 与结构特征联合排序，按类别返回候选。"""
     _require_classes_env(order)
     selection = sources.load("h_unified_selection", "a4repro_selection")
     output = Path(output).resolve()
@@ -594,7 +597,8 @@ def joint_rank(dataset_root: Path, stage: str, parent: Path, cnn_run: Path, outp
     manifest_path = selection.select(
         Path(dataset_root), Path(cnn_run), Path(parent), stage, output,
         seed=int(seed), cnn_weight=float(cnn_weight), diversity=float(diversity),
-        device=str(device), quality_fraction=float(quality_fraction))
+        device=str(device), quality_fraction=float(quality_fraction), order=order,
+        manifest=Path(dataset_root).resolve().parent / 'data_manifest.json')
     manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
     if manifest.get("checkpoint_sha256") != sha256_file(Path(parent)):
         raise DatasetError("选图清单的 checkpoint_sha256 与实际父权重不符（§6.1）")
@@ -609,12 +613,11 @@ def joint_rank(dataset_root: Path, stage: str, parent: Path, cnn_run: Path, outp
 def make_balance(stage: str, current_count: int, rankings: dict, contexts: dict | None,
                  *, order, initial_lambda: float = 30.0, use_mcl: bool = False,
                  use_balance: bool = True, hard: dict | None = None,
-                 mining_dir: Path | None = None):
+                 mining_dir: Path | None = None, device=None):
     """构造控制器。
 
     §6.2 要求 `initial_ratio = minimum_ratio = maximum_ratio = 0.5`；
-    §5.2 的 `B_old` 下限由 `controllers.install()` 注入 —— 这里不自己算 70，
-    避免第二个真相来源。
+    §5.2 的回放下限和逐类蒸馏系数由仓库内的 Balance 统一计算。
 
     §6.3：A3 **完全关闭 MCL**。`use_mcl=False` 时不挖困难图、不装 RefreshMCL，
     只把空困难表交给原 `mcl.plan()`（它会把 `edge_realized` 置 0）。
@@ -626,32 +629,14 @@ def make_balance(stage: str, current_count: int, rankings: dict, contexts: dict 
       · use_balance=False → FixedBalance（原实现里的「无反馈调度」，λ 恒 0）
     """
     _require_classes_env(order)
-    training = sources.load("h_final_train", "a4repro_train_module")
-    controllers = sources.load("controllers", "a4repro_controllers")
-    controllers.install(training)
-    if not getattr(training, "_last4_replay_floor70", False):
-        raise DatasetError("controllers.install() 未生效：WholeBalance 仍缺 70 下限")
+    base = balance.Controller(dict(names=list(order), stage=stage, current_count=int(current_count),
+        capacities={k: len(v) for k, v in rankings.items()}, contexts=contexts or {}, enabled=use_balance,
+        lambda0=float(initial_lambda) if use_balance else 0., paper_pair=True))
+    controller_name = 'WholeBalance' if use_balance else 'FixedBalance'
 
-    if use_balance:
-        base = training.WholeBalance(stage, int(current_count), rankings, contexts or {},
-                                    float(initial_lambda),
-                                    initial_ratio=0.5, minimum_ratio=0.5, maximum_ratio=0.5)
-        controller_name = "WholeBalance"
-    else:
-        # §4.1：原 FixedBalance 子类：首动作与 WholeBalance 一致（同评分、同容量、
-        # 同 0.5 比例），之后**冻结**。它继承的 action() 在 _fixed_action 为空时
-        # 会先调 super().action(metrics) —— 所以必须显式传 initial_lambda=0，
-        # 让首动作的 λ 就是 0，后续无论反馈如何都不会被拉回 30。
-        base = training.FixedBalance(stage, int(current_count), rankings, contexts or {},
-                                    0.0,
-                                    initial_ratio=0.5, minimum_ratio=0.5,
-                                    maximum_ratio=0.5)
-        controller_name = "FixedBalance"
-
-    mcl = sources.load("mcl", "a4repro_mcl")
     if use_mcl:
         wrapper = mcl.RefreshMCL(base, rankings, hard or {}, list(order),
-                                 Path(mining_dir or "."))
+                                 Path(mining_dir or "."), device=device)
         wrapper.mcl_enabled = True
         return wrapper
 
@@ -713,12 +698,9 @@ def base_action(stage: str, revision: int = 0) -> dict:
     }
 
 
-def mine_hard(parent: Path, rankings: dict, order, output: Path) -> dict:
-    """A4 用：调原 `mcl.mine()`。A3 不调用本函数（§6.3）。"""
-    mcl = sources.load("mcl", "a4repro_mcl")
-    output = Path(output).resolve()
-    output.parent.mkdir(parents=True, exist_ok=True)
-    return mcl.mine(Path(parent), rankings, list(order), output)
+def mine_hard(parent: Path, rankings: dict, order, output: Path, *, device=None) -> dict:
+    """A4 用父模型挖掘首窗口困难图。A3 不调用本函数。"""
+    return mcl.mine(Path(parent), rankings, list(order), output, device=device)
 
 
 def prepare_window(dataset_root: Path, stage: str, rankings: dict, action: dict,
@@ -730,7 +712,6 @@ def prepare_window(dataset_root: Path, stage: str, rankings: dict, action: dict,
     """
     if coverage_rotation:
         raise DatasetError("§5.1 要求 coverage_rotation=false，不能开启普通覆盖轮换")
-    mcl = sources.load("mcl", "a4repro_mcl")
     return mcl.materialize(Path(dataset_root), stage, rankings, action, Path(output),
                            coverage_rotation=False)
 
@@ -776,13 +757,14 @@ def verify_window(action: dict, *, expect_mcl: bool = False) -> list[str]:
 def check_budget(stage: str, new_count: int, old_count: int,
                  available: int | None = None) -> dict:
     """§5.2 预算：`B_old = max(round(0.5*N_new), 70, K_old)`；s00 为 0。"""
-    policy = sources.load("replay_policy", "a4repro_replay_policy")
     if old_count == 0:
         return {"stage": stage, "new_count": new_count, "old_count": 0,
                 "base_total": 0, "replay_total": 0,
                 "formula": "s00：B_old = 0（§5.2 首类无旧图）"}
     base_total = max(old_count, int(round(0.5 * new_count)))
-    total = policy.replay_total(base_total, old_count, available)
+    total = balance.replay_budget(new_count, old_count)
+    if available is not None and available < total:
+        raise DatasetError(f'INSUFFICIENT_CAPACITY: {available} < {total}')
     return {"stage": stage, "new_count": new_count, "old_count": old_count,
             "base_total": base_total, "replay_total": total,
             "formula": "B_old = max(max(K_old, round(0.5*N_new)), 70, K_old)"}
@@ -790,17 +772,15 @@ def check_budget(stage: str, new_count: int, old_count: int,
 
 # ── §7 原完整输出评价 ───────────────────────────────────────────────
 def frozen_config_path() -> Path:
+    """Validate the original 2 px S4d file when inspecting archived runs."""
     path = sources.frozen_config_path()
     if path is None or not Path(path).is_file():
-        raise EvalError(
-            "缺 F3d 冻结配方 frozen_config.json。§7.1 要求固定 SHA 的完整配方，"
-            "不允许按常量另写近似实现。"
-        )
-    expected = "1d69ea1763e7a38ee514bf1f3a7ebe652b6da183de69407313b9c5cf8de5d7ca"
+        raise EvalError('缺少 S4d 参照文件 seedsam_s4d_reference_2px.json')
+    expected = sources.S4D_REFERENCE_SHA256
     actual = sha256_file(Path(path))
     if actual != expected:
         raise EvalError(
-            "冻结配方 SHA256 与指导 §9 不一致：\n"
+            "S4d 参照文件 SHA256 不一致：\n"
             f"  实际 {actual}\n  应为 {expected}\n  路径 {path}"
         )
     return Path(path)
@@ -808,12 +788,12 @@ def frozen_config_path() -> Path:
 
 def run_final_eval(checkpoint: Path, images: Path, labels: Path, output: Path, *,
                    stage: str, head_names, seen_names, mode: str = "f3d",
-                   python: str | None = None, base_imgsz: int = 640, band: int = 1,
+                   python: str | None = None, base_imgsz: int = A4.base_imgsz, band: int = A4.band_px,
                    device: str = "0", limit: int = 0, timeout: int = 21600) -> dict:
     """子进程跑薄入口 → 原完整评价（§7.1）。
 
-    `mode="f3d"` 走原 `h_final_eval.evaluate`（ROI 真裁剪 + MobileSAM + 软场 +
-    名称路由）；`mode="native"` 走 `h_balance_eval` 的 `balance=0` 冻结原生路径。
+    `mode="f3d"` 使用 ROI 重推理、MobileSAM、软场和名称路由；
+    `mode="native"` 仅返回相同候选的原生掩膜。
     `seen_names` 是**本次面板**的类别，不是 `range(stage_index+1)`。
     """
     entry = Path(__file__).resolve().parent / "eval_entry.py"
@@ -832,7 +812,7 @@ def run_final_eval(checkpoint: Path, images: Path, labels: Path, output: Path, *
         "--head-classes", ",".join(head_names),
         "--seen-classes", ",".join(seen_names),
         "--stage", stage,
-        "--config", str(frozen_config_path()),
+        "--config", str(A4_PATH),
         "--base-imgsz", str(int(base_imgsz)),
         "--band", str(int(band)),
         "--device", str(device),

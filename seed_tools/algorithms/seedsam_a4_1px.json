@@ -1,0 +1,11 @@
+{
+  "profile": "SeedSAM-A4-640-1px",
+  "base_imgsz": 640,
+  "band_px": 1,
+  "region_margin_px": 8,
+  "sam_fallback_iou": 0.05,
+  "soft_threshold": 0.5,
+  "t_keep": 0.15,
+  "t_add": 0.75,
+  "max_modify_ratio": 0.05
+}

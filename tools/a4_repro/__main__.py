@@ -70,14 +70,15 @@ def cmd_provenance(args) -> int:
     rows = sources.verify_weights()
     for row in rows:
         print(f"  {'✅' if row['match'] else '❌'} {row['name']:<18}{row['actual'][:24]}…")
-    frozen = sources.frozen_config_path()
+    profiles = sources.seedsam_provenance()
+    active, reference = profiles['a4'], profiles['s4d_reference']
+    print(f"  A4 主实验（{active['band_px']} px） {active['path']}  {active['sha256'][:24]}…")
+    frozen = reference['path']
     if frozen:
-        expected = "1d69ea1763e7a38ee514bf1f3a7ebe652b6da183de69407313b9c5cf8de5d7ca"
-        actual = stage_lib.sha256_file(frozen)
-        print(f"  {'✅' if actual == expected else '❌'} frozen_config.json  {actual[:24]}…")
-        print(f"     {frozen}")
+        match = reference['sha256'] == reference['expected_sha256']
+        print(f"  {'OK' if match else 'FAIL'} S4d 敏感性参照（2 px） {frozen}  {reference['sha256'][:24]}…")
     else:
-        print("  ❌ frozen_config.json 找不到")
+        print("  缺少 S4d 的 2 px 参照文件")
     print()
     print("=" * 96)
     print("历史划分清单（§4.1 身份来源）")
@@ -91,6 +92,7 @@ def cmd_provenance(args) -> int:
                          "exists": row.exists, "sha256": row.sha256}
                         for row in sources.inventory()],
             "weights": rows,
+            "seedsam_configs": profiles,
             "frozen_config": str(frozen) if frozen else None,
             "manifests": {key: str(path) for key, path in identity.MANIFESTS.items()},
             "order": list(config.ORDER),

@@ -1,17 +1,23 @@
-"""Versioned budget-only MCL planners and v3.1 instance difficulty.
+"""MCL v3.1 for the paper's three A4 runs, plus the legacy planner.
 
-v3.1 is NOT the historical three-seed A4. Mining/refresh needs real predictions.
+mine, RefreshMCL and materialize run the training-window workflow. The
+compose tool uses the same planner on supplied scores without model I/O.
 """
-from collections import Counter
+from collections import Counter, defaultdict
 import copy
+import hashlib
+import json
+import math
 from pathlib import Path
+import shutil
 
 LEGACY = "mcl_legacy_round_20261110"
 VERSION = "mcl_v31_dynamic_edges_guard_recovery_boundary_v1"
+EDGE_CAP = 21
 
 
 def identity(row):
-    return Path(row['image']).name
+    return row.get('replay_id') or Path(row['image']).name
 
 
 def iou(a, b):
@@ -48,7 +54,9 @@ def instance_difficulty(ground_truth, boxes, classes, confidences, names):
             'boundary_instances': boundary, 'eligible': bool(errors or boundary or score >= .15)}
 
 
-def plan(base, rankings, hard, exposures, guard=None, recovery=None, edge_cap=21):
+def plan(base, rankings, hard, exposures, guard=None, recovery=None, edge_cap=EDGE_CAP):
+    if type(edge_cap) is not int or edge_cap < 0:
+        raise ValueError('Expected a nonnegative hard-image cap')
     action = copy.deepcopy(base)
     quotas = action['domain_quotas']
     total = int(action.get('replay_total') or sum(quotas.values()))
@@ -106,6 +114,33 @@ def plan(base, rankings, hard, exposures, guard=None, recovery=None, edge_cap=21
     return action
 
 
+def _update_guard(domains, metrics, previous, guard, recovery, guard_log, recovery_log):
+    per_class = (metrics or {}).get('per_class', {})
+    for domain in domains:
+        value = per_class.get(domain, {}).get('mAP50-95')
+        if value is None:
+            continue
+        if not 0 <= value <= 1:
+            raise ValueError('Feedback must use 0..1 AP')
+        prior = previous.get(domain)
+        reason = None
+        if value < .50:
+            reason = 'absolute_low'
+        elif prior is not None and prior - value > .20:
+            reason = 'drop_gt_0.20'
+        if reason:
+            if guard.get(domain) != reason:
+                guard_log.append({'domain': domain, 'value': value, 'previous': prior, 'reason': reason})
+            guard[domain] = reason
+            recovery.pop(domain, None)
+        elif domain in guard and value >= .70:
+            guard_log.append({'domain': domain, 'value': value, 'previous': prior, 'reason': 'released'})
+            guard.pop(domain)
+            recovery[domain] = 1
+            recovery_log.append({'domain': domain, 'value': value, 'windows_at_full_representative': 1})
+        previous[domain] = value
+
+
 def compose(payload, version=VERSION):
     base = payload['base']
     quotas = base['domain_quotas']
@@ -148,23 +183,185 @@ def compose(payload, version=VERSION):
     if any(type(n) is not int or n < 0 for n in exposures.values()):
         raise ValueError('Invalid exposure count')
     guard, recovery, previous = state.get('guard', {}), state.get('recovery', {}), state.get('previous', {})
-    for domain, metrics in payload.get('metrics', {}).get('per_class', {}).items():
-        if domain not in quotas:
-            continue
-        value = metrics['mAP50-95']
-        if not 0 <= value <= 1:
-            raise ValueError('Feedback must use 0..1 AP')
-        reason = 'absolute_low' if value < .50 else ('drop_gt_0.20' if domain in previous and previous[domain]-value > .20 else None)
-        if reason:
-            guard[domain] = reason
-            recovery.pop(domain, None)
-        elif domain in guard and value >= .70:
-            guard.pop(domain)
-            recovery[domain] = 1
-        previous[domain] = value
+    _update_guard(quotas, payload.get('metrics'), previous, guard, recovery, [], [])
     action = plan(base, rankings, hard, exposures, guard, recovery)
     recovery = {d: n-1 for d, n in recovery.items() if n > 1}
     return {'algorithm_version': VERSION, 'action': action, 'strict_edge_cap_met': True,
             'mining_executed': False, 'refresh_executed': False,
-            'state': {'base_quotas': quotas, 'exposures': [[d, i, n] for (d, i), n in sorted(exposures.items())],
-                      'guard': guard, 'recovery': recovery, 'previous': previous}}
+             'state': {'base_quotas': quotas, 'exposures': [[d, i, n] for (d, i), n in sorted(exposures.items())],
+                       'guard': guard, 'recovery': recovery, 'previous': previous}}
+
+
+def _sha(path):
+    digest = hashlib.sha256()
+    with Path(path).open('rb') as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b''):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _train_pair(row):
+    image, label = Path(row['image']), Path(row['label'])
+    pairs = {(('images', 'train'), ('labels', 'train')), (('train', 'images'), ('train', 'labels'))}
+    if (row.get('split', 'train') != 'train' or (image.parent.parts[-2:], label.parent.parts[-2:]) not in pairs
+            or image.stem != label.stem
+            or image.parents[2] != label.parents[2]):
+        raise ValueError(f'Expected a paired training image and label: {image}, {label}')
+    return image, label
+
+
+def instance_boxes(path):
+    """Convert normalized YOLO polygons to the box targets used for mining."""
+    rows = []
+    for line in Path(path).read_text(encoding='utf-8-sig').splitlines():
+        if not line.strip():
+            continue
+        values = list(map(float, line.split()))
+        if (len(values) < 7 or len(values) % 2 != 1 or not values[0].is_integer()
+                or values[0] < 0 or not all(math.isfinite(x) for x in values)):
+            raise ValueError(f'Invalid polygon: {path}')
+        xs, ys = values[1::2], values[2::2]
+        rows.append((int(values[0]), [min(xs), min(ys), max(xs), max(ys)]))
+    return rows
+
+
+def mine(parent, rankings, names, output, *, device=None, imgsz=640, conf=.25):
+    """Run the parent or EMA detector on ranked old-class training images."""
+    output = Path(output)
+    if output.exists():
+        raise FileExistsError(output)
+    items = [(domain, identity(row), *_train_pair(row)) for domain, pool in rankings.items() for row in pool]
+    if not items or len({key for _, key, _, _ in items}) != len(items):
+        raise ValueError('Expected a nonempty pool of unique training images')
+    from ultralytics import YOLO
+    model = YOLO(str(parent))
+    hard, records = defaultdict(list), []
+    for offset in range(0, len(items), 16):
+        part = items[offset:offset + 16]
+        predictions = model.predict([str(image) for _, _, image, _ in part], imgsz=imgsz, conf=conf,
+                                    verbose=False, device=device, batch=8, stream=False)
+        for (domain, key, image, label), prediction in zip(part, predictions, strict=True):
+            gt = instance_boxes(label)
+            if not gt or any(target >= len(names) or names[target] != domain for target, _ in gt):
+                raise ValueError(f'Expected training polygons for {domain}: {label}')
+            boxes = prediction.boxes
+            xyxy, classes, scores = ([], [], []) if boxes is None else (
+                boxes.xyxyn.cpu().tolist(), boxes.cls.cpu().tolist(), boxes.conf.cpu().tolist())
+            result = instance_difficulty(gt, xyxy, classes, scores, names)
+            record = {'domain': domain, 'source_id': key, **result}
+            records.append(record)
+            if result['eligible']:
+                hard[domain].append(record)
+    # Inference also runs in the trainer process. Release the temporary detector
+    # before that process resumes the student and teacher forward passes.
+    del model, predictions, prediction, boxes
+    import gc
+    import torch
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    payload = {'uses_train_only': True, 'parent': str(parent), 'instance_level_matching': True,
+               'boundary_lane_uses_box_overlap_proxy': True, 'validation_labels_used_for_mining': False,
+               'records': records, 'hard': dict(hard)}
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open('x', encoding='utf-8') as stream:
+        json.dump(payload, stream, ensure_ascii=False, indent=2)
+    return dict(hard)
+
+
+class RefreshMCL:
+    """Wrap a stage's Balance controller. Keep exposure counts across refreshes."""
+
+    def __init__(self, base, rankings, hard, names, mining_dir, *, device=None,
+                 edge_cap=EDGE_CAP, imgsz=640, conf=.25):
+        self.base, self.rankings, self.hard = base, rankings, hard
+        self.names, self.mining_dir, self.device = list(names), Path(mining_dir), device
+        self.edge_cap, self.imgsz, self.conf = edge_cap, imgsz, conf
+        self.exposures, self.previous, self.guard, self.recovery = {}, {}, {}, {}
+        self.refresh_log, self.guard_log, self.recovery_log = [], [], []
+        self.pending = None
+
+    def refresh(self, checkpoint, epoch):
+        """Queue the current EMA checkpoint for the next window's action."""
+        self.pending = Path(checkpoint), int(epoch)
+
+    def action(self, metrics=None):
+        if self.pending is not None:
+            checkpoint, epoch = self.pending
+            digest = _sha(checkpoint)
+            target = self.mining_dir / f'refresh_e{epoch:03d}_{digest[:10]}.json'
+            self.hard = mine(checkpoint, self.rankings, self.names, target,
+                             device=self.device, imgsz=self.imgsz, conf=self.conf)
+            self.refresh_log.append({'epoch': epoch, 'checkpoint': str(checkpoint),
+                                     'checkpoint_sha256': digest, 'hard_classes': len(self.hard)})
+            self.pending = None
+        base = self.base.action(metrics)
+        _update_guard(self.base.domains, metrics, self.previous, self.guard, self.recovery,
+                      self.guard_log, self.recovery_log)
+        action = plan(base, self.rankings, self.hard, self.exposures, self.guard, self.recovery, self.edge_cap)
+        action.update(refreshes=list(self.refresh_log), guard_log=list(self.guard_log),
+                      recovery_log=list(self.recovery_log))
+        self.recovery.clear()  # exactly one all-representative window after a release
+        return action
+
+
+def replay_rows(rankings, action):
+    """Select actual rows in the paper's order: hard first, then ranked fill."""
+    rows, used = [], set()
+    for domain, selected in action['edge_selected'].items():
+        pool = {identity(row): row for row in rankings[domain]}
+        for chosen in selected:
+            row = pool[chosen['source_id']]
+            rows.append(('edge', domain, row, domain + '->' + chosen['lane']))
+            used.add(identity(row))
+    if len(rows) != action['edge_realized'] or len(rows) > action.get('edge_budget', EDGE_CAP):
+        raise ValueError('Wrong hard-image count')
+    for domain, count in action['domain_quotas'].items():
+        pool = rankings[domain]
+        selected = [row for row in pool if identity(row) not in used][:count]
+        floor = action['representative_floor'][domain]
+        if len(selected) != count or selected[:floor] != pool[:floor]:
+            raise ValueError(f'Missing representative images for {domain}')
+        rows.extend(('replay', domain, row, row.get('selection_lane')) for row in selected)
+    if (len(rows) != action['replay_total'] or len({identity(row) for _, _, row, _ in rows}) != len(rows)
+            or Counter(domain for _, domain, _, _ in rows) != action['base_domain_quotas']):
+        raise ValueError('Replay count, old-class quota or unique image constraint violated')
+    return rows
+
+
+def materialize(data, stage, rankings, action, output, coverage_rotation=False):
+    """Create a fresh training window. Copies keep dataset caches away from originals."""
+    if coverage_rotation:
+        raise ValueError('Ordinary replay rotation is disabled in A4')
+    current = Path(data) / stage
+    from .structure import split_dirs
+    current_images, current_labels = split_dirs(current, 'train')
+    sources = [('current', stage, {'image': image, 'label': current_labels / (image.stem + '.txt')}, None)
+               for image in sorted(current_images.iterdir())
+               if image.suffix.lower() in {'.jpg', '.jpeg', '.png', '.webp'}]
+    if not sources:
+        raise ValueError(f'No current training images for {stage}')
+    sources.extend(replay_rows(rankings, action))
+    output = Path(output)
+    output.mkdir(parents=True, exist_ok=False)
+    images, labels = output / 'images/train', output / 'labels/train'
+    images.mkdir(parents=True)
+    labels.mkdir(parents=True)
+    rows = []
+    for role, domain, row, lane in sources:
+        image, label = _train_pair(row)
+        image_sha, label_sha = _sha(image), _sha(label)
+        if role != 'current' and (row['image_sha256'] != image_sha or row['label_sha256'] != label_sha):
+            raise ValueError(f'Immutable source changed: {image}')
+        digest = hashlib.sha1(f'{role}|{domain}|{image.name}'.encode('utf-8')).hexdigest()[:12]
+        name = f'{len(rows):05d}_{role[:3]}_{digest}{image.suffix.lower()}'
+        shutil.copyfile(image, images / name)
+        shutil.copyfile(label, labels / (Path(name).stem + '.txt'))
+        rows.append({'filename': name, 'role': role, 'domain': domain, 'source_id': identity(row),
+                     'image': str(image), 'label': str(label), 'image_sha256': image_sha,
+                     'label_sha256': label_sha, 'selection_lane': lane})
+    total = action['replay_total']
+    payload = {'action': action, 'rows': rows, 'anchor_current': len(rows) - total, 'anchor_replay': total}
+    (output / 'exposure_manifest.json').write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    return images, rows

@@ -10,3 +10,6 @@
 *.jpeg binary
 *.woff binary
 *.woff2 binary
+
+# Preserve the original bytes of the S4d reference for its recorded SHA-256.
+tools/a4_repro/seedsam_s4d_reference_2px.json -text -eol whitespace=cr-at-eol
