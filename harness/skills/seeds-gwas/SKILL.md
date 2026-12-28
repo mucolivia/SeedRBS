@@ -3,262 +3,68 @@ name: seeds-gwas
 title: GWAS 分析
 page: gwas
 order: 4
-summary: 校验 VCF 与材料级表型表，由 Harness 调用 PLINK、GEMMA 和绘图程序。随包没有基因型或预跑 GWAS 结果；运行后查看逐性状结果和历史状态。
-when_to_use: 需要对一批材料做 GWAS、出曼哈顿图、核对某个批次的显著位点/最小 p/样本对齐情况时。
+summary: 将材料级表型与 VCF 样本对齐，校验输入，调用 PLINK 和 GEMMA，并按性状读取关联结果与曼哈顿图。
+when_to_use: 核对材料编号、准备表型表、执行关联分析、查看显著位点和历史批次或解释论文甘蓝纹理结果时。
 apis:
+  - GET /api/environment
   - GET /api/gwas/inputs
   - GET /api/gwas/files?kind=vcf|table
+  - GET /api/gwas/tools
   - POST /api/gwas/validate
   - POST /api/gwas/run
   - GET /api/gwas
   - POST /api/gwas/manhattan
   - GET /api/gwas/history
-  - GET /api/gwas/tools
 ---
 
-# GWAS 分析 · 总结
+# 材料级表型与全基因组关联分析
 
-## 它做什么
+GWAS 的分析单位是材料。研究者在页面选择基因型和表型文件，HARNESS 按当前工作区调用校验、分析和绘图接口。询问论文结果时引用 §4.5、图 9 和表 S9a 至 S9e。分析自有材料时以所选批次的输入与逐性状结果为准。
 
-拿基因型 VCF + 表型表跑一遍关联分析，出曼哈顿图，并把每次结果登记到侧栏历史。
+## 检查环境与输入
 
-公开 GitHub 仓库不含 VCF、完整关联输出、表型输入表或 PLINK/GEMMA 二进制。下文提到的随包文件指历史 Windows 安装包。论文在 §4.5、Fig. 9 和表 S9a 至 S9e 报告甘蓝 GWAS 结果，并未把这些结果预置为软件运行记录。
+1. 使用当前应用地址，请求 `GET /api/environment`、`GET /api/gwas/inputs` 和 `GET /api/gwas/tools`，核对数据根目录、PLINK、GEMMA 和绘图解释器。工具位置可通过 `GWAS_PLINK`、`GWAS_GEMMA`、`GWAS_PYTHON` 配置。使用 Windows 版 GEMMA 时核对其运行库。
+2. 通过 `GET /api/gwas/files?kind=vcf` 和 `GET /api/gwas/files?kind=table` 获取可选文件。常用目录是 `data/GWAS/VCF/` 和 `data/GWAS/CSV/`。若列表为空，先确认工作区和实际文件位置。使用用户指定的 `.vcf`、`.vcf.gz` 及 CSV 或 TSV 表。
+3. 测量页的 `phenotypes.csv` 默认每图一行，`features.csv` 每个检出实例一行。先建立图像与材料的对应表。同一材料有多张图或多个实例时，按研究设计聚合，另存每份材料一行的表，让 IID 对应 VCF 样本编号。记录聚合方式、有效实例数、缺失值和剔除原因。
 
-页面没有「本地直接运行」按钮。研究者先选文件并校验，再把任务交给已配置的 Harness。Harness 负责调用接口，PLINK 和 GEMMA 执行统计流程，绘图程序生成曼哈顿图。界面可显示当前任务的步骤和结果，历史侧栏读取已保存的摘要，两者不等于完整、永久的工具日志。
+## 校验与运行
 
-## 输入放哪
+将实际选中的工作区路径作为 `vcf` 和 `phenotype` 传给 `POST /api/gwas/validate`。读取 `ok`、`issues`、`warnings`、`matched` 和 `traits`。逐项核对：
 
-> **路径基准**：所有相对路径都相对**数据根**（自包含包里是 `Seeds_app/workspace/`），
-> 不是代码目录。`GET /api/gwas/inputs` 会自报这四个目录，以它为准。
-
-| 类型 | 目录 | 说明 |
-| --- | --- | --- |
-| 基因型 VCF | `data/GWAS/VCF/` | 页面选择器默认起点 |
-| 表型表 CSV/TSV | `data/GWAS/CSV/` | 同上 |
-| 运行产物 | `data/GWAS/runs/` | 每次跑的结果目录 |
-| 旧输入 | `data/GWAS/inputs/` | 仍可读，只是不再当默认 |
-
-`data/GWAS/` 下面原本还有历史批次目录（`manhattan_plot/`、`manhattan_plots/`、`publication_figures/`）
-与两份汇总清单（`gwas_summary.json`、`texture_gwas_summary.json`），侧栏「GWAS 结果」列的就是这些。
-**允许选别处**（可浏览整个工作区）。选择器顶部有 `VCF 缓存` / `CSV 缓存` / `data/GWAS/inputs` 三个快捷入口。
-
-### 随包不带基因数据（功能不受影响）
-
-本发布包**不附带**基因型文件与已生成的关联结果 —— 这是发布方的选择，与功能可用性无关。
-历史 Windows 安装包曾随附 `plink` / `gemma` 二进制。使用 GitHub 源码时需自行安装这两个依赖并准备输入文件。
-
-具体表现：
-
-- `data/GWAS/VCF/` 是空目录（只有一份 README）
-- `manhattan_plot*` / `publication_figures` / `paper-GL159-*` / `*_gwas_summary.json` 不存在
-- 侧栏「GWAS 结果」显示「批次 0 / 还没有跑过 GWAS」
-
-**这些都不是故障，不要当成坏了去排查**。有基因型文件时一切照常：
-
-1. 把 `.vcf` / `.vcf.gz` 放进 `data/GWAS/VCF/`（或工作区内任意位置，用选择器浏览过去）
-2. 照常 `validate → run → 轮询 → manhattan`
-3. 结果自动登记到 `data/GWAS/runs/`，侧栏历史随之出现
-
-**不要劝阻用户使用 GWAS，也不必解释「为什么不带数据」** —— 用户想用就正常用，
-他要放多少基因数据、跑什么性状，都由他自己决定。缺文件时只需说一句
-「本包未附带基因型文件，请放入你的 `.vcf` / `.vcf.gz`」，然后继续。
-
-现在包里实际可用的输入：
-
-- **基因型：无**（见上）
-- 表型表：`data/GWAS/CSV/` 下有 4 张（`texture_phenotypes.tsv`、`final_mask_phenotypes.tsv`、
-  `new_algorithm_phenotypes.tsv`、`phenotypes_by_plant.csv`）。它们是**自动测量产物**，不含基因型信息。
-
-下面的历史实测值（160 份材料、5 个性状各 159 个观测值）只是当年那份输入的记录：
-**换过输入文件就必须重新 validate，不要照抄结论**。
-
-### 表型表必须一行一份材料
-
-表型测量页默认按图像输出 `phenotypes.csv`，FID 和 IID 来自图像文件主名。将逐图表接入本页前，先确认图像与材料的对应关系。多图属于同一材料时，按研究设计聚合，单独导出每份材料一行的表，并让 IID 对应 VCF 中的样本编号。改过任一输入后，对实际文件重新 `validate`，核对匹配材料数、性状和警告。详情见 `seeds-measurement`。
-
-`validate` 会拦住两类会让结果变味的问题（都写进 `issues`，`ok=false`）：
-
-**① 列数与表头不一致。** 常见原因是字段里含逗号却没加引号，或引号未闭合。
-标准 CSV 里 `"note, with comma"` 是一个字段；不认引号的切分会把它拆成两格，
-**后面所有列整体错位一格** —— `length` 那列读到的是备注片段，而 `traitsOf` 按 index
-取值，错位后取到什么全看数据，恰好是数字就会被静默当成性状值。现在会先按引号解析，
-再核对每行的列数。
-
-**② 重复样本 ID。** 一行应只对应一份材料。同一个 IID 出现两行时，同一材料会被计入两次。
-报错文案会给出重复个数、示例 ID，以及「N 行只对应 M 份材料」。
-
-**性状只在「能对上 VCF 的材料」上统计。** 以前在全表上数，于是「只在没对上的材料里有值」
-的列也被列为可分析；真跑时那些材料全被丢掉，该性状实际一个有效值都没有，得到一个空关联，
-而校验早已放行。现在若匹配材料上一个性状都没有足够有效值，会明确阻断并指出
-「全表统计时有 N 列看起来可用」。
-
-**三个数字要分清，别互相顶替**：
-
-| 字段 | 含义 |
+| 字段 | 含义及检查方法 |
 | --- | --- |
-| `phenotype.rows` | 表型表**行数**（含重复行） |
-| `phenotype.samples` | **唯一**样本数 |
-| `matched` | 与 VCF 对得上的**唯一**样本数 |
+| `genotype.sampleCount` | VCF 中的样本数量，核对样本标题及重复编号。 |
+| `phenotype.rows`、`phenotype.samples` | 表型记录行数与不同样本数。存在重复 IID 时，先确认重复测量或录入错误。 |
+| `matched` | 两表匹配的唯一材料数。列出未匹配 ID，并核对前导零、大小写和命名规则。 |
+| `traits` | 可分析的性状。按已匹配材料核对每列的有效值、变异和缺失比例。 |
 
-三者关系：`rows > samples` 说明有重复；`samples > matched` 说明有不属于该 VCF 的样本。
+列数不一致时检查分隔符、引号和含逗号的字段。`ok=false` 时返回具体问题，修正输入后重新校验。若某项统计在当前版本中没有返回，从实际文件核对该项。
 
-> 这里踩过两个坑，都在同一段代码里：
-> ① 重复 IID 一路绿灯，`ok=true`，直到 GEMMA 把同一材料算两次；
-> ② `extra` 用「行数 − 去重后的对数」算，分子带重复、分母去重，
-> 于是明明全对得上也会报一句**假的**「有 N 行样本不在 VCF 里」，
-> 把重复问题伪装成命名不匹配 —— 会把人带去查 ID 命名，方向完全错。
+用户确认分析范围且校验通过后，向 `POST /api/gwas/run` 提交 `vcf`、`phenotype`、所选 `traits` 和新的运行名称 `name`。通过 `GET /api/gwas` 查询 `job`，记录运行 ID、状态、进度及逐性状结果。
 
-## 流水线（`gwasPipeline.js`）
+PLINK 将 VCF 转换为 BED、BIM、FAM。平台按 FAM 顺序对齐表型向量。GEMMA 用 `-gk 1` 计算亲缘矩阵，再以 `-lmm 4` 逐性状分析。核对实际命令和日志中的输入、协变量及质控参数。结果目录为 `data/GWAS/runs/<id>/`，其中包括表型向量和 `output/` 中的关联表。
 
-```
-plink --vcf <VCF> --make-bed --out geno --double-id --allow-extra-chr
-  → 把 geno.fam 第 6 列改成 1        # 全是 -9 时 GEMMA 会报「analyzed individuals equals 0」
-  → gemma -bfile geno -gk 1 -o kinship
-  → 逐性状：gemma -bfile geno -p pheno_<trait>.txt -k kinship -lmm 4 -o gwas_<trait>
-  → 汇总 output/*.assoc.txt（SNP 数、最小 p、p<1e-5 计数、Lead SNP）
-  → plot_manhattan.py 出 PNG
-```
+## 逐性状结果与历史记录
 
-工具路径的默认顺序是**先包内、再旧位置**：
+在执行有效位点检查的版本中，`done` 只表示至少一个性状有可用的 SNP 结果。逐项读取 `results[].assoc`、`nSnp`、`minP`、`lead` 和实时警告。记录非法 P 值行数 `invalidP`（若有）。若某性状没有有效位点，查看表型向量、有效材料数和 GEMMA 日志。
 
-| 工具 | 默认 | 覆盖变量 |
-| --- | --- | --- |
-| PLINK | `bin/plink.exe`（包内自带，35 MB） | `GWAS_PLINK` |
-| GEMMA | `bin/gemma.exe`（包内自带，1.5 MB） | `GWAS_GEMMA` |
-| Python（只用于出图） | `config.json` 的 `python`；没配时自动探测 PATH 与常见 anaconda 位置 | `GWAS_PYTHON` |
+通过 `GET /api/gwas/history` 读取历史批次。`pipeline` 对应平台任务，`batch` 对应批次清单，`figures` 对应图件。历史 `manifest.json` 不保存这一整组警告或 `invalidP`。缺少可读清单时，报告中的历史状态为 `unknown`，再依据实际关联表和日志核实。
 
-只有 plink/gemma 两个二进制是包内自带的；**Python 不随包**，
-所以出图这一步依赖收件人自己装好解释器。
+## 绘制曼哈顿图
 
-### 「文件在」不等于「能跑」（GEMMA 的 DLL）
+把该性状返回的 `assoc` 传给 `POST /api/gwas/manhattan`。可设置 `title`、`threshold` 和 `output`。省略 `threshold` 时，程序以本次可分析位点数计算 `0.05 / N`。传正数时按指定 P 值绘线，传 `0` 时关闭阈值线。
 
-`bin/gemma.exe` 是 MinGW 构建，**必须和它的一组运行期 DLL 放在同一目录**：
+核对 `thresholdSource`、`threshold`、`plottedPoints`、`chromosomes`、`minP`、`leadSnp` 和 `significantPoints`。阈值线的纵坐标为 `−log10(threshold)`。有有效检验但 `significantPoints=0` 时，报告该性状在所用阈值下未检出显著位点。`below1e5` 统计 P 小于 10⁻⁵ 的记录，另列多重检验校正后的显著数。使用返回的 `relative` 或 `url` 定位图件。
 
-```
-libgsl-19.dll  libgslcblas-0.dll  libopenblas.dll
-libgcc_s_seh-1.dll  libstdc++-6.dll  libwinpthread-1.dll
-libgfortran-3.dll  libquadmath-0.dll  zlib1.dll
-```
+## 论文实例：甘蓝种皮纹理（AIIA §4.5）
 
-缺任何一个，进程**根本不会启动**，退出码 `3221225781` = `0xC0000135` = STATUS_DLL_NOT_FOUND。
-现场表现是「VCF 转 PLINK 成功 → 算亲缘矩阵秒失败」，非常容易误判成算法或数据问题。
+论文以均匀局部二值模式（LBP）编码均值描述种皮纹理。表 S9a 记录 160 份基因型材料，其中 159 份具有有效表型。原始纹理记录含 2,374 个种子实例，关联分析匹配 1,803 个实例。
 
-所以判断 GWAS 能不能跑，**不要只看 `exists`**：
-
-```bash
-curl -s -H 'Origin: http://127.0.0.1:5178' 'http://127.0.0.1:5178/api/gwas/tools'
-# 看 bins.ready（布尔）与 bins.gemma.loadable / bins.gemma.reason
-```
-
-`bins.*` 是真去启动一次二进制得到的结论（`loadable` + `reason` + `exitCode`）。
-`GET /api/gwas` 的 `tools` 字段给同样的信息。
-
-## 三个动作 + 一个轮询
-
-| 动作 | 调用 | 什么时候用 |
-| --- | --- | --- |
-| 校验 | `POST /api/gwas/validate` | **必须先调**。返回 `ok / issues / warnings / matched / traits[]`；`ok=false` 不要继续 |
-| 运行 | `POST /api/gwas/run` | 立刻返回 job，异步执行 |
-| 轮询 | `GET /api/gwas` | 看 `state`（running/done/error）与 `results[]` |
-| 出图 | `POST /api/gwas/manhattan` | 对 `results[].assoc` 出 PNG。**不传 `threshold` 就自动按 Bonferroni 画红线**（详见「曼哈顿图样式」）；传 `threshold: 0` 才不画 |
-
-```bash
-H='Origin: http://127.0.0.1:5178'
-# 本包未附带基因型文件。下面的 <你的基因型>.vcf.gz 要换成用户实际放进
-# data/GWAS/VCF/ 的文件名（或任意工作区内路径）。
-curl -s -X POST -H "$H" -H 'Content-Type: application/json' \
-  -d '{"vcf":"data/GWAS/VCF/<你的基因型>.vcf.gz","phenotype":"data/GWAS/CSV/texture_phenotypes.tsv"}' \
-  'http://127.0.0.1:5178/api/gwas/validate'
-
-curl -s -X POST -H "$H" -H 'Content-Type: application/json' \
-  -d '{"vcf":"data/GWAS/VCF/<你的基因型>.vcf.gz","phenotype":"data/GWAS/CSV/texture_phenotypes.tsv",
-       "traits":["lbp_uniform_mean_mean"],"name":"lbp-check"}' \
-  'http://127.0.0.1:5178/api/gwas/run'
-
-curl -s -H "$H" 'http://127.0.0.1:5178/api/gwas'                       # 轮询
-```
-
-## 结果与历史
-
-- 已启动的运行在 `data/GWAS/runs/<id>/` 下写产物。按实际进度核对基因型中间文件、`pheno_<trait>.txt` 和 `output/` 的关联表。绘图成功后才有曼哈顿图。后端在任务结束时尝试写入 `manifest.json`，记录输入路径、状态、错误、样本匹配数和逐性状摘要。
-- `done` 只表示至少一个性状有可用的 SNP 结果，不表示全部性状成功。实时状态会提示无结果性状，逐性状结果还可能有非法 p 值行数 `invalidP`。历史 `manifest.json` 不保存这一整组警告或 `invalidP`。报告本次运行时逐性状核对 `nSnp` 和实时警告；只看到历史清单时，不要把没记录的项目报成零或没发生。
-- 侧栏 `GET /api/gwas/history` 收三类：`pipeline`（本页跑的）、`batch`（旧批次 `MANHATTAN_*_MANIFEST.json`）、`figures`（只有图片没清单的目录）。
-- 新运行目录缺少或读不到清单时，历史状态为 `unknown`，不能按完成报告。
-- 图片代理 `/api/gwas/history-image` 只放行工作区内 PNG。
-
-## 曼哈顿图样式
-
-复刻已确认满意的那版：蓝灰交替点、超阈值红点、**红色虚线阈值**、Lead SNP 白底圆角标注、
-只留 y 向淡网格、`13×4.8` 英寸 `300 dpi`（输出 3900×1440）。
-
-### 阈值：不传也会画
-
-| 传入 | 行为 |
+| 统计项 | 论文记录 |
 | --- | --- |
-| **不传 `threshold`**（推荐） | 按本次结果的 `0.05 / 可分析 SNP 数` 自动算 Bonferroni，并画红色虚线 |
-| `threshold: <正数>` | 用你给的值画线，超阈值的点变红 |
-| `threshold: 0` | **明确不要**阈值线（脚注写 `no threshold`），只在做样式对比时用 |
+| 有效检验与阈值 | 共 8,190,966 个有效检验。每个性状的 Bonferroni 阈值为 `0.05 / 8,190,966`，约 6.1043 × 10⁻⁹。 |
+| 显著位点（表 S9b） | 5 个位点通过 Wald 检验阈值，其中 C4 上 4 个，C3 上 1 个。C4 主位点为 `C4-V3:6683999`，T 等位基因的效应估计为 +0.0084，P = 8.9553 × 10⁻¹⁰。 |
+| 基因型分组（图 9e、表 S9d） | C/C、C/T、T/T 分别为 83、8、68 份材料。正文报告两组纯合材料的均值为 4.073 和 4.090。表 S9d 按三组报告中位数，依次为 4.07242333、4.07924091、4.09055899。 |
+| 剂量与区间（图 9、表 S9c） | LBP 与 T 剂量呈正相关，ρ = 0.50，P = 1.5 × 10⁻¹¹。`Boc04g00657.1` 是距离主位点最近的转录本，相距 5,032 bp。论文将 `Boc04g00656` 列为候选基因，其错义变异 F29L 与主位点的连锁不平衡为 r² = 0.97。 |
 
-两条硬约束，出图后要自己核对：
-
-1. **即使 `hits=0`，红线也必须在** —— 它标的是判定标准，不是命中数。
-   曾经出现过「默认 `--threshold 0` → 图上没有参考线、脚注写 `no threshold`」，
-   与本文档不符，已修。
-2. 红线位置 = `-log10(threshold)`。当本次 `minP` 大于阈值时，`hits=0` 是正确的运行结果。旧示例的 `minP=3.50e-7` 不代表论文的 LBP 结果。
-
-### 返回字段
-
-`POST /api/gwas/manhattan` 直接返回脚本的最后一行 JSON，重点看：
-
-| 字段 | 含义 |
-| --- | --- |
-| `output` / `relative` / `url` | PNG 路径（绝对 / 工作区相对 / 可直接 `<img src>` 的代理地址） |
-| `threshold` | 实际用的阈值；`null` 表示本次没画线 |
-| `thresholdSource` | `bonferroni-auto`（自动算）或 `explicit`（你给的） |
-| `significantPoints` | 超阈值点数（`hits`）。**0 不代表失败** |
-| `minP` / `leadSnp` | 最小 p 与其位点，用于核对标注 |
-| `plottedPoints` / `chromosomes` | 画了多少点、几条染色体 |
-
-脚本的其它可选参数（要自己调时用）：`--max-points`（背景抽稀，显著点全留）、
-`--title`、`--validity`（诊断性性状会标暗红标题）、`--footer`。
-
-## 报结果时只认这次跑出来的
-
-本包不附历史关联输出。本次运行的显著位点、最小 p 和候选基因应按本次结果报告。若用户问论文已报告的结果，应说明是论文结果，并引用 §4.5、Fig. 9 或表 S9a 至 S9e，不从空侧栏推断论文没有报告关联。
-
-- 用户跑了，就报 `run` / `history` 返回的实际数字（`minP`、`lead_rs`、`n_p_lt_bonferroni` 等）
-- 用户没跑，就如实说「本包未附带关联结果，需要你自己的基因型数据跑一遍」
-- **不要凭记忆或论文印象编造位点、P 值、候选基因**；也不要拿别处的历史数字冒充本次结果
-
-表型侧不受影响：纹理性状（GLCM 对比度 / 同质性 / 熵、均匀 LBP 均值、灰度偏度）
-与按材料平均的做法，见本文件「它做什么」与 `seeds-measurement`；
-那部分是自动测量产物，包里就有。
-
-## 常见问题
-
-**问：`hits=0` / `significantPoints=0` 是不是跑失败了？**
-不是。它表示「没有任何位点超过 Bonferroni 阈值」。要区分两种情况：
-- `minP` 大于阈值 → 数据本身没有强关联信号，这是**真实结果**，如实报告即可
-- 图上**没有**红线 → 那才是样式 bug（应该自动画，见上节）
-
-`p<1e-5` 的宽松计数（`p_lt_1e5`）可以一起报，用来描述信号强弱，但**不能**当成显著性结论。
-
-**问：为什么页面没有「运行」按钮了？**
-按要求去掉了本地跑。现在只有「交给 Harness 运行」：把路径、样本数、性状、接口用法一并交给它，
-它按 `validate → run → 轮询 → manhattan` 走。要自己调也可以，接口同样对 Harness 开放。
-
-**问：VCF 从哪来的？**
-**本包没有附带**。`data/GWAS/VCF/` 只有一份 README，其余留给用户自己放。
-需要跑关联分析时，让用户把 `.vcf` / `.vcf.gz` 放进那个目录，或指定工作区内任意路径即可，
-流程与接口没有任何区别。不要凭空编造路径，也不要因为目录是空的说「GWAS 坏了」。
-用户愿意用多少基因数据、跑哪些性状，都是他自己的事，正常配合就行。
-
-**问：为什么侧栏「GWAS 结果」是空的？**
-本包没有附带已生成的关联结果（曼哈顿图、显著位点列表、`lead_snp` 汇总）。
-用户自己跑一次就会生成在 `data/GWAS/runs/`，之后 `history` 与 `history-image` 自然列得出来。
-空侧栏是「还没跑过」，不是「功能缺失」。
-
-**问：能不能直接读 `data/GWAS/assoc_files.zip` 里的大表？**
-那约 4 GB，是历史归档，本包也没有附带。要有结果就走 `history` 与 `history-image`；
-用户自己跑出来的新结果同样能被这两条接口列出来。
-
+交付当前分析时，逐性状列出材料数、有效检验数、P 值字段、阈值、显著位点数、主位点及结果文件。候选基因解释应注明所用参考基因组、注释和连锁证据的来源。

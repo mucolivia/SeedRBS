@@ -3,109 +3,62 @@ name: seeds-dataset
 title: 制作数据集
 page: data
 order: 2
-summary: 从一个标注源目录按作物抽样，生成 data/datasets/<id>（flat 布局 + 类别表）；去重、可复现、类 ID 有固定规则。
-when_to_use: 需要新建训练数据集、核对某个数据集的 nc/类别表/切分数量、排查「某个作物为什么没出现在列表里」时。
+summary: 按作物核对图像和标注，转换类别编号，划分训练、验证和测试集，并检查各集合的实际样本数与重叠情况。
+when_to_use: 建立或检查数据集、核对类别映射和旧类回放来源、解释论文数据划分或排查样本数量差异时。
 apis:
+  - GET /api/environment
+  - GET /api/dataset-trees
   - GET /api/dataset-build?source=
   - POST /api/dataset-build
   - DELETE /api/dataset-build/<id>
 ---
 
-# 制作数据集 · 总结
+# 数据集制作与划分核对
 
-> **路径基准**：本页所有相对路径都相对**数据根**（自包含包里就是 `Seeds_app/workspace/`），
-> 不是代码目录。照字面在代码目录下找会全部落空。
+先确认用户要建立新数据集，还是核对已有划分。新项目按研究设计抽样。复核论文时读取对应实验清单，沿用原有图像、标注版本和集合成员。
 
-## 它做什么
+## 读取来源与类别表
 
-从一个标注源目录抽样，产出 `data/datasets/<id>/`。三步：选源 → 配作物与份额 → 建集。
+使用当前应用地址和 `GET /api/environment` 返回的数据根目录。通过 `GET /api/dataset-trees` 查找可用数据集。将用户选择的工作区相对路径编码后传给 `GET /api/dataset-build?source=`。
 
-目录名是**复数** `datasets`（`dataLayout.datasetsRootOf()`，`GET /api/dataset-trees` 也自报
-`directory: "data/datasets"`）。旧文档写成 `data/dataset`（单数），那是迁移前的布局，按单数找必然落空。
+| 来源 | 图像与标注的对应关系 |
+| --- | --- |
+| 平铺样本库 | `<作物>/<文件主名>.jpg` 与同目录、同名的 LabelMe JSON 或 YOLO TXT。常用位置为 `data/labeled_dataset/`。 |
+| 已划分数据集 | `<作物>/images/<split>/` 与 `<作物>/labels/<split>/` 按文件主名配对，`split` 为 `train`、`val` 或 `test`。 |
 
-## 源目录：两种布局都认
+读取 `dataset.json` 或 `protocol.json` 中的类别表。YOLO 标签按“源 ID → 类名 → 本数据集 ID”转换。LabelMe 标注使用 `shape.label` 匹配类别名。单类平铺目录的局部 ID 0 由所在目录解释。遇到未登记的类名或多义编号，先列出源文件、源编号和待确认的映射。
 
-- **平铺**：`<作物>/<名>.jpg` + 同名 `.json`(LabelMe) / `.txt`(YOLO)
-  —— `data/labeled_dataset` 就是这种，标注写回的地方，现在 20 个作物都在这里。
-- **分栏**：`<作物>/images/<train|val>/<名>.jpg` + `<作物>/labels/<train|val>/<名>.txt`
-  —— `data/datasets/clean_source` 这种归档全图池，train 与 val 会合并成一个池子供抽样。
+建集工具为 GL、FQ、HL、HG 预留 0、1、2、3，其余编号由生成的类别表确定。论文 19 类模型的 FQ、HL、HG、GL 分别为 15、16、17、18。例如，同一张 GL 图像在单类样本库中可用局部 ID 0，进入论文模型的训练集时应按该模型的类别表映射为 18。接续训练前逐项比对数据集清单、TXT 首列和父权重中的 `names`。需要重新映射时，写入新数据集并保留源标注。
 
-源只有**一处**：输入框里那条路径（默认 `data/labeled_dataset`）。
+## 建立新数据集
 
-## 输出布局
+1. 核对各作物的可用图像数、标注类型和缺失配对。确认 `id`、`sourceRoot`、随机种子 `seed` 及抽样计划 `plan`。每个计划项填写 `crop`、`total`、`trainRatio`、`valRatio` 和 `testRatio`。
+2. 源数据已划分时，重新抽样会合并可用的训练图与验证图。默认排除源测试图。复用既有测试集时，保留原测试清单，按图像内容核对测试图的副本。按材料或批次隔离的研究还需核对对应编号。
+3. 用户确认后向 `POST /api/dataset-build` 提交计划。内容相同的图片按 `sha256` 去重，继续从候选池抽取。若数量不足，查看 `shortfalls`、`sourceTestExcluded` 和 `sourceTestRule`，核对重复数、排除数及实际分配数。
+4. 读取 `data/datasets/<id>/dataset.json`。核对 `sourceNames`、目标类别表、随机种子和逐文件清单。各作物子目录中的 `images`、`labels` 按集合配对，YAML 中的 `nc`、`names` 和路径应与输出一致。
 
-```
-data/datasets/<id>/
-├── <作物>/images|labels/{train,val,test}
-├── <作物>/<作物>.yaml           # path/train/val 全为相对本目录
-├── test/                        # 顶层占位，允许为空
-└── dataset.json                 # 类别表、切分、种子、来源、逐文件清单
-```
+按作物报告实际 `train / val / test` 图像数与实例数，并分别核对三组图像的 SHA-256 交集。`testRatio=0` 时检查测试图数，即使保留了空目录也按 0 张记录。若出现跨集合重复，列出重复图像并在训练前处理。删除数据集前核对 ID、可写状态和用户明确指定的范围。
 
-## 类别编号规则（最容易出错的地方）
+## 论文数据索引（AIIA §2.1 至 §2.3，表 S1a、S1b）
 
-新数据集用本应用的**固定编号**：
+AIIA 稿 §2.1 按来源标签统计 4,505 张图像、31 个类别。19 类主实验先逐类引入 VegSeedsBD 的 15 个类别，再加入 4 个自采类别。多源扩展实验使用 9 个来源目录，少标注表型比较使用蚕豆、水稻和葡萄。查询模型的实际输出数时，读取对应权重的 `nc` 和 `names`。
 
-```
-GL=0  FQ=1  HL=2  HG=3   → 额外类别从 4 开始，按源目录里出现的顺序
-```
+| 19 类主实验 | 训练图 / 实例 | 开发验证图 / 实例 | 留出测试图 |
+| --- | ---: | ---: | ---: |
+| FQ，番茄，ID 15 | 35 / 465 | 15 / 213 | 30 |
+| HL，胡萝卜，ID 16 | 32 / 454 | 17 / 225 | 50 |
+| HG，自采黄瓜，ID 17 | 95 / 285 | 41 / 123 | 50 |
+| GL，甘蓝，ID 18 | 65 / 742 | 28 / 327 | 25 |
+| 主实验合计（含前 15 类） | 2,597 / 4,316 | 730 / 1,517 | 155 |
 
-**源标签里的类 ID 不能直接搬。** 归档池用它自己的 20 类表
-（`Bitter Gourd=0 … Wax Gourd=14 FQ=15 HL=16 HG=17 GL=18 Faba Bean=19`），
-直接搬会让 `GL` 的多边形被写成 `Bitter Gourd`。
-所以建集时走「源 ID → 类名 → 本数据集 ID」，并把源类别表存进 `dataset.json` 的 `sourceNames`；
-表里查不到的 ID 直接报错，**不猜**。
+前 15 类使用单粒图像，按 8:2 划分训练与验证，未另设测试集。公开黄瓜 `Cucumber` 为 ID 3，自采 `HG` 为 ID 17。开发验证的 732 条记录按文件哈希去掉两条重复记录后得到 730 张图像。四类留出测试集含 2,104 个实例，专用于测试。
 
-## 抽样与去重
+核对主实验时，在目录清单中查找 `hb19_paper19_20261109` 和 `hb19_test4_155_20261202`。如未安装，报告缺少的清单及所需划分。新项目使用实际登记的 ID。结构 CNN、选图和困难图挖掘使用已引入类别的训练图。验证指标用于反馈和阶段选模。
 
-- `seed` 固定 → 抽样可复现；同一 seed 同一源，结果一致。
-- 内容重复的图片按 `sha256` 检出后**跳过并继续往下取**，凑够目标张数；凑不齐会在
-  `dataset.json` 的 `shortfalls` 里如实记账，不静默丢。
-- 切分按**实际拿到的张数**重算，所以 `train+val+test` 一定等于实际图片数。
-- `test` 权重为 0 时不出测试图，但空目录仍保留（维持约定结构）。
+表型比较中，蚕豆、水稻和葡萄各使用 8 张训练图、8 张验证图，测试图分别为 62、623 和 67 张。评价时同时注明作物、参考掩膜来源和纳入统计的图像范围。
 
-### 源里已划为 test 的图默认不进池
+### 合并同名类别后的训练记录
 
-拿一份**已划分**的数据集（`<作物>/images|labels/{train,val,test}`）重建时，
-源 `test/` 下的图**不参与重新划化**——这是论文 §2.3 的口径：测试集在训练与选模
-全程不可见。
+按中文主稿 §2.1 至 §2.2 的类别映射，9 个来源目录中的 5 个分别并入 Corn、String Bean、Bitter Gourd、Pumpkin 和 Pea。其余 4 个新增类别为 Sunflower、Soybean、Watermelon 和 Peanut。合并后共 26 个类别名。
 
-- 以前三档会一起倒进池子再随机切，于是原有 test 图被分到 train/val，
-  测试集漏进训练，而页面照常显示「建集完成」。
-- 被挡下的张数写进 `dataset.json` 的 `sourceTestExcluded`，规则写进 `sourceTestRule`。
-- 因此可抽张数 = `samples - 源 test 张数`。样本不够时报错会点明
-  「另有 N 张是源里的 test」，不要误判成「样本真的只有这么几张」。
-- 确实要把 test 图重新纳入时，在 plan 项里传 `includeSourceTest: true`（显式意图）。
-
-## 常用命令
-
-```bash
-# 看源里有哪些作物、各多少张
-curl -s -H 'Origin: http://127.0.0.1:5178' 'http://127.0.0.1:5178/api/dataset-build?source=data/labeled_dataset'
-
-# 建集
-curl -s -X POST -H 'Origin: http://127.0.0.1:5178' -H 'Content-Type: application/json' \
-  -d '{"id":"train03","seed":42,"sourceRoot":"data/labeled_dataset",
-       "plan":[{"crop":"GL","total":40,"trainRatio":8,"valRatio":2,"testRatio":0}]}' \
-  'http://127.0.0.1:5178/api/dataset-build'
-```
-
-## 端到端自查
-
-`node tools/verify-dataset-build.mjs`：真实建一个小集、核对类别表与类 ID、YAML 的 `nc`、
-目录结构，跑完自动删除，不留垃圾。报告写到 `workspace/data/verify-build.txt`。
-
-默认用应用自带的 `workspace/`；数据根在别处时加 `--root=<数据根>`。
-（这两个脚本以前写死了开发机的绝对路径与 `data/dataset`（单数），
-换台机器必然崩或必然 FAIL，已改成按 `dataLayout.js` 取路径。）
-
-## 常见问题
-
-**问：为什么只有四类？**
-源目录里当时只有四个作物文件夹。现在 `data/labeled_dataset` 有 20 个（3418 张、0 缺标注），
-重新读一次就全了。如果某个作物仍缺失，用 `node tools/check-labeled-label-ids.mjs` 复查
-（报告写到 `workspace/output/label-ids.txt`），
-必要时用 `node tools/fill-labeled-dataset.mjs`（默认预演，`--apply` 才写）把归档池的作物铺进源目录。
-
-**问：预览弹窗里 nc 和作物行数为什么可能不等？**
-`nc` 是**类别表长度**，作物行是目录里**实际有样本**的作物。缺 val 的作物照样算一类，所以两者不总是相等。
+`nc=26` 对应单独的 A3 训练记录（随机种子 `202608281`）。该分支的训练、验证和留出图数分别为 2,868、793、90，90 张留出图尚未评价。蚕豆在这条训练链中使用 78 张图拟合，表型比较另用上述 8/8/62 划分。核对结果时，先按实验分支选取清单，再统计图像和实例。
